@@ -1,0 +1,834 @@
+                                           Computers & Security 150 (2025) 104248
+                                        Contents lists available at ScienceDirect
+
+                                      Computers & Security
+
+                                journal homepage: www.elsevier.com/locate/cose
+
+Full length article
+
+MeNU: Memorizing normality for UAV anomaly detection with a few sensor
+values
+
+Jeong Do Yoo , Gang Min Kim, Min Geun Song, Huy Kang Kim 
+
+Korea University, Seoul, Republic of Korea
+
+ARTICLE INFO                    ABSTRACT
+
+Keywords:                       With advancements in unmanned aerial vehicle (UAV) technology, UAVs have become widely used across
+Unmanned aerial vehicles (UAV)  various fields, including surveillance, agriculture, and architecture. Ensuring the safety and reliability of UAVs
+Anomaly detection               is crucial to prevent potential damage caused by malfunctions or cyberattacks. Consequently, the need for
+Fault detection                 anomaly detection in UAVs is rising as a preemptive measure against undesirable incidents. Therefore, UAV
+Cybersecurity                   anomaly detection faces challenges such as a lack of labeled data and high system workload. In this paper, we
+Deep learning                   propose MeNU, a lightweight anomaly detection system for UAVs that utilizes various sensor data to detect
+                                abnormal events. We generated a concise feature set through preprocessing steps, including timestamp pooling,
+                                missing-value imputation, and feature selection. We then employed MemAE, a variant of the autoencoder
+                                with a memory module that stores prototypical benign patterns, which is particularly effective for anomaly
+                                detection. Experimental results on the ALFA and UA datasets demonstrated MeNU's superior performance,
+                                achieving AUC scores of 0.9856 and 0.9988, respectively, outperforming previous approaches. MeNU can be
+                                easily integrated into UAV systems, enabling efficient real-time anomaly detection.
+
+1. Introduction                                                                Ensuring UAV safety and reliability can be accomplished through
+                                                                           effective anomaly detection. Timely detection, coupled with operator
+    Unmanned aerial vehicles (UAVs) are widely used today due to their     notifications, is essential for proactive risk mitigation. As illustrated in
+versatility. UAVs autonomously perform designated tasks while main-        Fig. 1, UAV anomalies manifest in two primary forms. Non-intended
+taining wireless communication with ground control systems (GCSs).         anomalies arise from inherent defects, such as component failures
+Commands from GCSs are transmitted to UAVs, which execute the in-          or software weaknesses, and may be exacerbated by environmental
+structions and relay data such as speed, acceleration, location, temper-   factors such as strong winds, dust, or extreme temperatures. In contrast,
+ature, and imagery back to the GCSs. With advancements in UAV tech-        intended anomalies result from physical or cyberattacks, where adver-
+nology, they have been applied in various sectors, including surveil-      saries may either shoot down UAVs or disrupt their operations through
+lance, agriculture, and architecture. UAVs are increasingly integrated     malicious signals. Several studies have investigated UAV anomaly de-
+into everyday life, particularly in delivery services, cinematography,     tection. Yang et al. conducted a comprehensive survey on UAV anomaly
+and recreational activities, with UAV displays gaining attention at        detection, categorizing research into areas such as flight datasets and
+numerous events.                                                           detection methods (Yang et al., 2023b). Similarly, Kong classified
+                                                                           cyberattacks on UAVs based on entry points and outlined countermea-
+    However, the rapid growth in UAV adoption has raised significant       sures focused on prevention, detection, and response strategies (Kong,
+security concerns. UAVs often lack sufficient safety and reliability       2021). Despite these efforts, further research is necessary due to the in-
+measures, leading to unexpected incidents. For example, in October         creasing complexity of UAV systems, which introduces new challenges
+2013, a UAV crashed onto a train line on the Sydney Harbour Bridge         and limitations.
+due to a camera mount failure (Cosier, 2013). This incident underscores
+the risks posed by malfunctions and the potential exploitation of UAVs         UAV anomaly detection methods encompass knowledge-based,
+for malicious activities, such as terrorism. Therefore, ensuring the       model-based, and data-driven approaches (Yang et al., 2023b). Re-
+safety and reliability of UAVs is crucial for building trust in UAV-based  cently, data-driven methods, particularly those leveraging deep learn-
+services.                                                                  ing, have gained prominence due to their superior performance. How-
+                                                                           ever, their effectiveness hinges on the availability of large datasets, as
+
+   Corresponding author.
+      E-mail addresses: opteryx25104@korea.ac.kr (J.D. Yoo), hamacu6@korea.ac.kr (G.M. Kim), mingeuns@korea.ac.kr (M.G. Song), cenda@korea.ac.kr
+
+(H.K. Kim).
+
+https://doi.org/10.1016/j.cose.2024.104248
+Received 27 March 2024; Received in revised form 1 October 2024; Accepted 30 November 2024
+Available online 11 December 2024
+0167-4048/© 2024 Elsevier Ltd. All rights are reserved, including those for text and data mining, AI training, and similar technologies.
+J.D. Yoo et al.                                                              Computers & Security 150 (2025) 104248
+
+Fig. 1. Two types of UAV anomalies. Unintended factors such as influence of the surroundings or a UAV's hardware or software flaw can cause anomalies (left). An attacker's
+malicious behaviors can cause anomalies (right).
+
+Fig. 2. Threat model considered in this paper, highlighting potential UAV failures and cyberattacks. Two datasets were used for experiments: one containing UAV hardware failures
+and the other focused on GPS-based cyberattacks.
+
+model complexity increases data requirements. Furthermore, selecting                to retain prototypical benign patterns, improving anomaly detec-
+the optimal feature set is critical, as an excessive number of features             tion accuracy. Experimental results confirm its strong detection
+can substantially prolong the training time.                                        performance.
+                                                                                  · With its unsupervised learning approach, MeNU is well-suited for
+    We propose MeNU, a deep learning-based approach that effectively                UAV environments where collecting abnormal samples is chal-
+addresses the challenges of UAV anomaly detection and delivers su-                  lenging. Since simulating and labeling anomalies results in limited
+perior performance. MeNU preprocesses UAV sensor data to create                     data, MeNU addresses this data imbalance by training exclusively
+a concise feature set and utilizes a memory-augmented autoencoder                   on benign samples, thus minimizing the impact on model per-
+(MemAE) (Gong et al., 2019) for anomaly detection. As noted by Yang                 formance. Additionally, the unsupervised learning approach has
+et al. (2023b), MeNU is a data-driven method designed to detect point               the potential to detect unknown anomalies, which is another
+anomalies. Fig. 2 illustrates the threat model considered in this paper,            advantage.
+where anomalies stem from either system failures or cyberattacks.                 · MeNU is lightweight due to its concise feature set. While UAVs
+Environmental factors, such as extreme conditions, can cause hard-                  produce noisy sensor data, we refined the data to optimize
+ware or software failures. For this, we used the AirLab failure and                 anomaly detection. Despite utilizing fewer features, MeNU main-
+anomaly (ALFA) dataset (Keipour et al., 2020; Keipour, 2020), which                 tained strong performance.
+contains UAV hardware failure data. In contrast, cyberattacks, such as            · MeNU effectively detects both non-intended anomalies (failures)
+GPS spoofing and jamming, can be initiated by an attacker sending                   and intended anomalies (cyberattacks). It was evaluated on two
+malicious signals. To experiment with cyberattacks, we employed the                 public datasets: the ALFA dataset, which includes UAV compo-
+UAV attack (UA) dataset (Whelan et al., 2022, 2020b).                               nent failures, and the UA dataset, which focuses on cyberattacks.
+                                                                                    MeNU performed well on both, demonstrating its versatility in
+    Overall, MeNU effectively addresses the challenge of limited data               anomaly detection.
+during the learning process. It is lightweight, using only the core
+minimal features, which allows it to be easily applied to various UAVs           The remainder of this paper is organized as follows: Section 2 pro-
+while still detecting both system failures and cyberattacks. The key         vides a summary of related studies. Section 3 details the MeNU system,
+contributions of this study are summarized as follows:                       including data preprocessing and anomaly detection methods. Section 4
+                                                                             presents the experimental results and analysis. Sections 5 and 6 discuss
+     · We propose MeNU, an efficient UAV anomaly detection system            the study's limitations and present the conclusions, respectively.
+       based on MemAE. The memory module in MemAE allows MeNU
+
+                                                                          2
+J.D. Yoo et al.                                                                                Computers & Security 150 (2025) 104248
+
+Table 1
+Dealt anomaly types and adopted models in relevant studies on flight anomaly detection.
+
+Ref.                    Category                                          Anomaly type         Proposed detection model   Year
+
+Birnbaum et al. (2016)  Flight anomaly detection                          Failure Cyberattack  RLS                        2016
+Keipour et al. (2019)   Flight anomaly detection                          Failure              RLS                        2019
+Panice et al. (2017)    Flight anomaly detection                          Cyberattack          SVM                        2017
+Arthur (2019)           Flight anomaly detection                          Cyberattack          SVM                        2019
+Guo et al. (2019)       Flight anomaly detection                          Failure              OCSVM                      2019
+Park et al. (2022)      Flight anomaly detection                          Failure              LSTM                       2022
+Jia et al. (2023)       Flight anomaly detection                          Failure              LSTM                       2023
+Lu et al. (2024)        Flight anomaly detection                          Failure              LSTM                       2024
+Wang et al. (2023)      Flight anomaly detection                          Failure              Bi-LSTM, GNN, Transformer  2023
+Galvan et al. (2021)    Flight anomaly detection                          Failure              CNN                        2021
+Yang et al. (2023a)     Flight anomaly detection                          Failure              CNN                        2023
+Xiaowei (2023)          Flight anomaly detection                          Failure              CNN, SVM                   2023
+Dudukcu et al. (2022)   Flight anomaly detection                          Failure              TCN                        2022
+Yang et al. (2024a)     Flight anomaly detection                          Failure              CNN+LSTM                   2024
+Yang et al. (2024b)     Flight anomaly detection                          Failure              CNN+Bi-LSTM                2024
+Whelan et al. (2020a)   Flight anomaly detection                          Cyberattack          AE                         2020
+Park et al. (2021)      Flight anomaly detection                          Failure Cyberattack  AE                         2021
+Whelan et al. (2022)    Flight anomaly detection                          Cyberattack          AE                         2022
+Bae and Joe (2020)      Flight anomaly detection                          Cyberattack          LSTM-AE                    2019
+Bell et al. (2022)      Flight anomaly detection                          Failure              LSTM-AE                    2022
+Jeon et al. (2023)      Flight anomaly detection                          Failure              LSTM-AE                    2022
+Wang et al. (2024)      Flight anomaly detection                          Failure              CNN-AE                     2024
+Jiang et al. (2024)     Flight anomaly detection                          Failure              CNN-AE                     2024
+Kim et al. (2020)       Flight anomaly detection                          Cyberattack          GAN, MLP                   2020
+
+2. Related work                                                                          sensor data, addressing data imbalance through downsampling (Yang
+                                                                                         et al., 2023a). Xiaowei combined CNN with SVM, where CNN processes
+2.1. Summary of related work                                                             time-series sensor data and SVM classifies the samples (Xiaowei, 2023).
+                                                                                         Dudukcu et al. employed moving average analysis and temporal con-
+    We reviewed the related works on UAV anomaly detection and                           volutional networks (TCN) for anomaly detection using UAV battery
+observed that machine learning-based approaches are widely employed                      power consumption data (Dudukcu et al., 2022). Additionally, Yang
+in this field. UAV anomaly detection can generally be categorized into                   et al. combined 1D CNN with LSTM to analyze time-series data, in-
+two main types: flight anomaly detection and network anomaly detec-                      jecting bias and drift anomalies into the University of Minnesota UAV
+tion. Table 1 summarizes relevant studies on flight anomaly detection,                   dataset for experimentation (Yang et al., 2024a,b).
+which primarily rely on sensor readings from UAVs. For instance, initial
+measurement unit (IMU) data or global navigation satellite system                            Autoencoders are commonly used as unsupervised models for ano-
+(GNSS) values are commonly used. These sensor values typically fluc-                     maly detection. Whelan et al. utilized features from GPS components
+tuate within a predefined range, but under abnormal conditions, they                     to detect spoofing attacks, comparing machine learning models where
+deviate from this range, indicating potential anomalies.                                 autoencoders achieved the highest performance (Whelan et al., 2020a,
+                                                                                         2022). Park et al. developed an autoencoder for anomaly prediction
+    In the works of Birnbaum et al. (2016) and Keipour et al. (2019),                    using sensor data and introduced the timestamp pooling method to con-
+the recursive least squares (RLS) method was utilized to estimate sensor                 vert flight logs into fixed-size vectors (Park et al., 2021). LSTM- based
+values. Deviations between the actual and estimated sensor values were                   autoencoders, as shown by Bae and Joe (2020) and Bell et al. (2022),
+used to identify anomalies.                                                              learn contextual sensor data such as UAV position, battery status, and
+                                                                                         speed. Jeon et al. designed an LSTM-based autoencoder to learn UAV
+    Support vector machines (SVMs) have also been widely adopted                         rotor pulse-width modulation (PWM) patterns (Jeon et al., 2023). Ad-
+for anomaly detection in UAVs. Panice et al. developed an SVM-                           ditionally, Wang et al. (2024) proposed a 1D CNN-based autoencoder
+based method for detecting GPS spoofing, utilizing both IMU and GPS                      to detect bias, drift, and stuck anomalies, while Jiang et al. (2024)
+data (Panice et al., 2017). Similarly, Arthur proposed a self-taught                     introduced a robust spatial­temporal autoencoder (RSTAE) integrating
+learning approach combined with a multiclass SVM for intrusion detec-                    1D CNN and TCN.
+tion (Arthur, 2019), leveraging data from various onboard components,
+including actuators, sensors, and navigational systems, to detect GPS                        Finally, Kim et al. developed an anomaly detection system us-
+spoofing and jamming attacks. Guo et al. further optimized a one-class                   ing IMU and GPS data, employing a generative adversarial network
+support vector machine (OCSVM) for detecting sensor faults based on                      (GAN) to generate synthetic data, which enhanced the system's robust-
+sensor data (Guo et al., 2019).                                                          ness (Kim et al., 2020).
+
+    Long short-term memory (LSTM) networks are widely employed                               Table 2 summarizes related studies on network anomaly detection.
+for time-series anomaly detection. Park et al. (2022) and Jia et al.                     These studies focus on analyzing network traffic patterns for detecting
+(2023) utilized stacked LSTMs to detect anomalies based on devia-                        anomalies, such as messages exchanged between UAVs and GCSs. Jeong
+tions in sensor data. Lu et al. introduced a multirate-aware LSTM                        et al. proposed methods for detecting false message injection attacks on
+(MRA-LSTM) to manage UAV data from multiple sensors with varying                         the MAVLink protocol by extracting message ID sequences and using
+sampling rates, conducting experiments that compared the performance                     LSTM models to learn sequence patterns for attack detection (Jeong
+of MRA-LSTM with other LSTM-based networks (Lu et al., 2024).                            et al., 2021). Similarly, Yoo et al. (2024) proposed methods to detect
+Additionally, Wang et al. proposed a system that combines graph neu-                     message injection attacks on MAVLink, incorporating data augmen-
+ral networks (GNN), the Transformer model, and bi-directional LSTM                       tation with GANs to enhance the performance of intrusion detection
+(Bi-LSTM) for time-series anomaly detection (Wang et al., 2023).                         systems (IDS). Abu Al-Haija and Al Badawi designed a CNN-based IDS
+                                                                                         by transforming UAV communication traffic data into 2D matrices for
+    Convolutional neural networks (CNNs) are also widely used for                        detecting intrusions (Abu Al-Haija and Al Badawi, 2022).
+time-series anomaly detection. Galvan et al. applied CNNs to a UAV
+anomaly detection system using IMU sensor data (Galvan et al., 2021).                        Bouhamed et al. investigated intrusion detection with UAVs func-
+Yang et al. developed a CNN-based model to detect point anomalies in                     tioning as communication nodes, proposing an IDS based on deep
+
+                                                                          3
+J.D. Yoo et al.                                                                                                                       Computers & Security 150 (2025) 104248
+
+Table 2
+Dealt anomaly types and adopted models in relevant studies on network anomaly detection and both.
+
+Ref.                                  Category                               Anomaly type                 Proposed detection model                           Year
+
+Jeong et al. (2021)                   Network anomaly detection              Cyberattack                  LSTM                                               2021
+Yoo et al. (2024)                     Network anomaly detection              Cyberattack                  LSTM, GAN                                          2024
+Abu Al-Haija and Al Badawi (2022)     Network anomaly detection              Cyberattack                  CNN                                                2022
+Bouhamed et al. (2021)                Network anomaly detection              Cyberattack                  DQN                                                2021
+Basan et al. (2021)                   Network anomaly detection              Cyberattack                  MLP                                                2021
+Shrestha et al. (2021)                Network anomaly detection              Cyberattack                  LR, LDA, KNN, DT, GNB, SGD, K-M                    2021
+Sedjelmaci et al. (2018)              Network anomaly detection              Cyberattack                  Rule-based                                         2018
+Da Silva et al. (2023)                Flight & Network anomaly detection     Cyberattack                  AE, DT, RF, NB, MLP, XGB, LGBM                     2023
+Tlili et al. (2024)                   Flight & Network anomaly detection     Cyberattack                  LSTM                                               2024
+
+Table 3
+Comparison of studies that adopted similar approaches (S: Supervised learning, U: Unsupervised learning)
+
+Ref.                    Anomaly type             Dataset                                                  Detection model (Paradigm)  Data unit (Dimension)  Year
+
+Park et al. (2021)      H/W failure Cyberattack  ALFA, UA                                                 AE (U)                      Data point (1D)        2021
+Whelan et al. (2022)    Cyberattack              UA                                                       AE (U)                      Data point (1D)        2022
+Da Silva et al. (2023)  Cyberattack              UA, WSN-DS                                               AE (U)                      Data point (1D)        2023
+Yang et al. (2023a)     H/W failure              ALFA                                                     CNN (S)                     Data point (2D)        2023
+Yang et al. (2024a)     H/W failure              University of Minnesota Taylor (2013, 2014)              CNN+LSTM (U)                Time series (2D)       2024
+Yang et al. (2024b)     H/W failure              University of Minnesota (Taylor, 2013)                   CNN+Bi-LSTM (U)             Time series (2D)       2024
+Wang et al. (2024)      H/W failure              University of Minnesota Venkataraman (2017)              CNN-AE (U)                  Time series (2D)       2024
+Tlili et al. (2024)     Cyberattack              UA, Kitsune UAVCAN                                       LSTM (U)                    Time series (2D)       2024
+Bell et al. (2022)      H/W failure              ALFA                                                     LSTM (U)                    Time series (2D)       2022
+Park et al. (2022)      H/W failure              ALFA                                                     LSTM (U)                    Time series (2D)       2022
+Jiang et al. (2024)     H/W failure              ALFA                                                     CNN-AE (U)                  Time series (2D)       2024
+Lu et al. (2024)        H/W failure              ALFA                                                     LSTM (U)                    Time series (2D)       2024
+Our Work                H/W failure Cyberattack  ALFA, UA                                                 MemAE (U)                   Data point (1D)        ­
+
+Q-networks, a reinforcement learning algorithm (Bouhamed et al.,             et al., 2022) and Kitsune (Mirsky et al., 2018) datasets in their stud-
+2021). Basan et al. conducted intrusion detection for UAV groups using       ies. The WSN-DS dataset includes denial-of-service (DoS) attacks, the
+a multi-layer perceptron (MLP) to detect attacks such as SYN-flood,          UAVCAN dataset focuses on injection attacks targeting the internal UAV
+neighbor, and packet spoofing attacks (Basan et al., 2021). Shrestha         network (CAN bus), and the Kitsune dataset contains various types of
+et al. compared several machine learning algorithms, including logistic      attacks, such as DoS and man-in-the-middle (MitM) attacks.
+regression (LR), linear discriminant analysis (LDA), and decision trees
+(DTs), for detecting network attacks (Shrestha et al., 2021). Sedjelmaci         For our study, we utilized the ALFA and UA datasets to investigate
+et al. analyzed patterns of cyberattacks such as GPS spoofing, jamming,      anomaly detection involving both hardware failures and cyberattacks.
+and black hole attacks, proposing detection rules for each type based        We excluded the University of Minnesota dataset as it does not contain
+on their analysis (Sedjelmaci et al., 2018).                                 UAV anomaly data and the UAVCAN dataset because it focuses exclu-
+                                                                             sively on internal network data of UAVs, which is beyond the scope of
+    Da Silva et al. addressed both flight and network anomaly de-            our research. The Kitsune dataset was also excluded due to its lack of
+tection by employing unsupervised learning for flight anomalies and          sensor readings and its non-UAV context. Similarly, the WSN-DS dataset
+supervised learning for network anomalies (Da Silva et al., 2023). Tlili     was omitted as it did not include sensor data relevant to our study.
+et al. (2024) proposed an exhaustive distributed IDS (E-DIDS) that
+integrates network, sensor, and system-based IDS for comprehensive               The detection models proposed in the studies listed in Table 3 can
+UAV anomaly detection (Tlili et al., 2024).                                  be broadly categorized into two types based on the data units they
+                                                                             utilize: data points and time series. A data point refers to a single vector
+2.2. Comparison with our work                                                composed of multiple scalar values, while a time series represents a
+                                                                             sequence of such data points. Data points were used for detection in
+    Table 3 presents a comparison of studies that adopted approaches         the studies of Park et al. (2021), Whelan et al. (2022), Da Silva et al.
+similar to ours, focusing on flight anomaly detection using deep neural      (2023). These studies used data points from various sensor readings,
+networks. The comparison is made from two perspectives. The first            including altitude, velocity, and temperature. They employed autoen-
+perspective considers the type of anomaly and dataset used, while the        coders and relied on the reconstruction errors of these autoencoders
+second examines the detection model and the type of data units utilized      to identify anomalies. Similarly, in Yang et al. (2023a), the authors
+in the anomaly detection process.                                            used data points but converted sensor reading vectors into 2D images.
+                                                                             To process these images, they proposed a CNN-based detection model,
+    The anomalies addressed in the studies listed in Table 3 can be          which was trained using supervised learning, thus requiring labeled
+broadly categorized into two types: hardware (H/W) failures and cy-          data.
+berattacks. Most studies focusing on H/W failure detection used the
+ALFA dataset, which includes four types of H/W failures. In Yang                 In contrast, studies such as Yang et al. (2024a,b), Wang et al.
+et al. (2024a,b), Wang et al. (2024), the University of Minnesota            (2024), Tlili et al. (2024), Bell et al. (2022), Park et al. (2022), Jiang
+datasets (Taylor, 2013, 2014; Venkataraman, 2017) were used for H/W          et al. (2024), Lu et al. (2024) utilized time-series data. The authors
+failure detection. Although these datasets do not contain inherently         of these studies proposed detection models comprising multiple layers
+anomalous data, the authors of these studies injected anomalies to           of LSTM or 1D convolution kernels to process the time-series data.
+simulate two types of hardware failures (bias and drift anomalies) for       Time-series data offer the advantage of providing richer information
+their experiments. For cyberattacks, the UA dataset is commonly used,        due to their inherent temporal context. However, the disadvantage of
+containing two types of GPS-based cyberattacks. In addition to the UA        using time-series data is the increased computational complexity in
+dataset, Da Silva et al. (2023) utilized the WSN-DS dataset (Almomani        both time and space. For example, when processing time-series data
+et al., 2016), while (Tlili et al., 2024) employed the UAVCAN (Kim           with RNNs, each RNN cell must iterate over the entire sequence (time
+                                                                             steps), significantly increasing the execution time of the deep learning
+                                                                             model.
+
+                                                                          4
+J.D. Yoo et al.                                                                                         Computers & Security 150 (2025) 104248
+
+                 Fig. 3. Overall process of MeNU.
+
+    Considering these complexities, we determined that using data               2. Sensor values were sorted by timestamp, and values occurring
+points is more efficient than using time-series data. However, data                 at similar times were combined.
+points inherently contain less information compared to time-series data.
+To overcome this limitation and achieve high detection performance,             3. We applied the timestamp pooling method proposed by Park
+we employed MemAE for anomaly detection. MemAE incorporates a                       et al. (2021) to handle sensors with different frequencies and
+memory module that enables it to retain patterns from the training                  timestamps. This method selects a representative value for each
+data. Additionally, MemAE does not require labeled data, as it is trained           sensor within a time window. We followed this method but
+using an unsupervised learning approach.                                            adopted different strategies for numerical and categorical values.
+                                                                                    For numerical values, we used the average within the time win-
+3. Anomaly detection method of MeNU                                                 dow, while for categorical values, we selected the most frequent
+                                                                                    value (mode). Fig. 5 provides an example. The time window
+3.1. Overview                                                                       slid by a specified interval, and pooling was repeated for each
+                                                                                    interval.
+    This section outlines the MeNU framework, which encompasses
+both data preprocessing and anomaly detection. We utilize internal              4. Missing values were addressed using forward-filling, where va-
+UAV sensor readings and apply MemAE, an advanced autoencoder, to                    cancies were filled with the last observed value or, if unavail-
+identify anomalies. Fig. 3 presents an overview of the MeNU process,                able, with the next observed value.
+detailing the preprocessing, training, and inference stages for UAV
+anomaly detection.                                                              5. Sensor values irrelevant to anomaly detection, such as constants
+                                                                                    and unique identifiers like timestamps, were removed.
+    The raw sensor readings were preprocessed into a format suitable
+for deep neural networks. The preprocessed data were then used for              6. Variations for each sensor value were computed and added as
+either training or inference. The training data consisted of benign                 new features, incorporating time context beneficial for anomaly
+samples, and MemAE was trained by reconstructing these samples and                  detection.
+updating its parameters based on the loss between the original and
+reconstructed data. For inference, the data included both benign and            7. Numerical data were normalized using a MinMax scaler, map-
+abnormal samples. The trained model reconstructs the inference data,                ping each feature's range to [0, 1]. The scaler was fit to benign
+and the loss between the original and reconstructed samples determines              samples, ensuring that the numerical features of benign samples
+whether a sample is benign or abnormal.                                             ranged between 0 and 1, while abnormal data could fall outside
+                                                                                    this range, facilitating anomaly detection.
+    The following subsections provide details on the preprocessing of
+UAV sensor data, the design of MemAE, and the training process for              8. Significant features were selected to reduce model complexity.
+UAV anomaly detection.                                                              Several feature selection algorithms can be applied empirically
+                                                                                    at this step.
+3.2. Data preprocessing
+                                                                                3.3. Anomaly detection
+    Data preprocessing aims to convert raw sensor readings into fixed-
+size vectors, referred to as samples or data points. Fig. 4 illustrates the         We employed MemAE as the anomaly detector; its structure is
+complete preprocessing workflow.                                                shown in Fig. 6. MemAE, specifically designed for anomaly detection,
+                                                                                comprises an encoder, decoder, and memory module. Let X denote
+     1. Categorical sensor values were encoded as integers, starting from       the data sample domain and Z denote the latent vector domain. The
+         0.                                                                     encoder transforms a data sample   X into a latent vector   Z, and
+                                                                                the decoder transforms a latent vector   Z back into a reconstructed
+                                                                                data sample   X as follows:
+
+                                                                                 = (),                  (1)
+
+                                                                             5
+J.D. Yoo et al.                                                          Computers & Security 150 (2025) 104248
+
+                                                          Fig. 4. Flow chart of data preprocessing. Raw sensor readings were refined into tabular data.
+
+Fig. 5. Example of timestamp pooling. The most frequent value (mode) in the time window was pooled as a representative value for categorical values, and the average within
+the time window was pooled as a representative value for numerical values.
+
+                 Fig. 6. Structure of MemAE. MemAE has a memory retaining some vectors. These vectors are prototypical patterns of training samples.
+
+ = ().           (2)                                                     a memory item. These memory items, combined with the latent rep-
+                                                                         resentation (encoder output), are used to compute attention weights
+ is equal to  in conventional autoencoders; however,  may not equal      through an attention mechanism. The attention weights are utilized
+ in MemAE.  is calculated using the memory module.                       for memory addressing, which generates a combination of memory
+                                                                         items, denoted as . Once the model is trained, the memory stores
+    The memory module, positioned between the encoder and decoder,       the prototypical patterns of the training data, enabling the retrieved
+contains a learnable weight matrix, where each row vector represents
+
+                                                                      6
+J.D. Yoo et al.                                                                                                 Computers & Security 150 (2025) 104248
+
+                                    Fig. 7. Feature importance of the selected features from the ALFA dataset.
+
+vector  to represent a prototypical pattern. This vector is then passed to     Table 4
+the decoder, providing an advantage over conventional autoencoders.            The number of samples from the ALFA dataset after preprocessing.
+During inference, the retrieved vectors closely resemble the memory
+items, causing the decoder to produce outputs similar to the training          Class name                       # of samples
+data. If the input sample resembles the training data, the reconstruc-
+tion error is low; otherwise, the error is high. This characteristic of        Benign                           4,074
+MemAE is expected to improve UAV anomaly detection performance                 Engine Failure                   326
+by effectively distinguishing between benign and anomalous data.               Elevator Failure                 20
+                                                                               Aileron Failure                  337
+    The objective function of MemAE differs slightly from that of con-         Rudder Failure                   37
+ventional autoencoders. In addition to minimizing reconstruction er-
+rors, it also incorporates the entropy of the attention weights to en-         UAV component. Each log includes several sensor sequences, referred
+courage the model to use a diverse set of memory items. The loss of            to as topics. We used the common topics across all 47 logs and pre-
+the MemAE is calculated as follows:                                            processed the data as described in Section 3.2. In the final step of
+                                                                               data preprocessing, we applied Gradient Boosting for feature selection.
+     1                                                                         Table 4 presents the classwise sample distribution, while Table 5 lists
+                                                                               the features selected during the process. Fig. 7 shows the feature im-
+  =     (        -      2  +  ()),  (3)                                        portances, with the remaining unselected features having significantly
+                                                                               lower importance.
+        =1            2
+                                                                                   The UA dataset includes two subdatasets: one containing simulated
+where  denotes a hyperparameter, () denotes the entropy function,              attacks and the other containing live attacks. Due to the inaccuracy of
+and  denotes the attention weights.                                            the simulated subset, we followed the recommendations of the dataset
+                                                                               authors and used only the live attack subset. This subset contains
+    For UAV anomaly detection, we trained MemAE exclusively using              flight logs from a quadcopter, including logs for benign flights, GPS
+benign samples. After training, the memory module stored prototyp-             jamming, and GPS spoofing attacks. We preprocessed the data as out-
+ical benign patterns, resulting in reconstructed samples that closely          lined in Section 3.2 and labeled it according to the method described
+resembled these patterns. During inference, the loss  was computed             by Whelan et al. (2022). Table 6 presents the sample distribution,
+to classify each sample as either benign or abnormal. If the loss              Table 7 lists the selected features, and Fig. 8 illustrates their feature im-
+exceeded a predefined threshold, the input sample was classified as            portances, with the remaining unselected features having significantly
+abnormal; otherwise, it was classified as benign. Since the performance        lower importance.
+of MemAE depends on the chosen threshold, we empirically determined
+the threshold, along with the model's structure and hyperparameters,           4.2. Results
+to optimize detection accuracy.
+                                                                                   Each dataset was divided into training and test sets, with benign
+4. Experiment                                                                  samples split in an 8:2 ratio. Eighty percent of the benign samples were
+                                                                               used for training, while the remaining 20 percent were combined with
+4.1. Datasets                                                                  the abnormal samples for evaluation. To assess performance, we used
+                                                                               the area under the curve (AUC) of the receiver operating characteristic
+    We conducted experiments using the ALFA and UA datasets. The               (ROC). The true positive rate (TPR) and false positive rate (FPR) were
+ALFA dataset contains data from a fixed-wing UAV, comprising 47                calculated across various threshold values to generate the ROC curve.
+real-world flight logs: 10 benign logs and the rest containing failures.
+The failures are categorized into four types: engine, elevator, rudder,
+and aileron, each corresponding to a malfunction in the respective
+
+                                                                            7
+J.D. Yoo et al.                                                                                                         Computers & Security 150 (2025) 104248
+
+                     Table 5                                                            Variation of temperature
+                     Twenty-one selected features from the ALFA dataset (Ch.: Channel)  Local z position
+                                                                                        z in UTM coordinate
+                      Feature name                                                      Relative altitude
+                                                                                        RC input Ch. 2
+                      Temperature                                                       RC output Ch. 3
+                      Estimated z position                                              RC output Ch. 5
+                      y in UTM coordinate                                               Estimated wind linear velocity
+                      Altitude
+                      RC input Ch. 0
+                      RC output Ch. 2
+                      RC output Ch. 4
+                      Air pressure
+                      Variation of RC output Ch. 4
+                      Variation of RC output Ch. 5
+                      Magnetic field x-component
+                      Difference between the measured and planned altitude
+                      Difference between the measured and commanded pitch
+
+                     Fig. 8. Feature importance of the selected features from the UA dataset.
+
+Table 6                                                                        as OCSVM, LOF, and IF. The performance of the autoencoder (MeNU
+The number of samples from the UA dataset after preprocessing.                 without a memory module) further emphasized the significant con-
+                                                                               tribution of the memory module. However, MeNU performed slightly
+Class name           # of samples                                              worse than TS-MSCNN overall. Notably, MeNU achieved a higher AUC
+                                                                               for rudder failure compared to TS-MSCNN, and the AUC for engine
+Benign               2,140                                                     failure was comparable. However, the AUC for elevator failure was
+GPS Jamming Attack   202                                                       significantly lower. This reduced performance can be attributed to the
+GPS Spoofing Attack  77                                                        limited number of elevator failure samples, where even a single mis-
+                                                                               classified sample had a significant impact. Despite this, MeNU remained
+The AUC represents the two-dimensional area between the ROC curve              more practical than TS-MSCNN, as discussed in Section 4.3.1.
+and the FPR axis, ranging from 0 to 1, with values closer to 1 indicating
+better classification performance.                                                 We evaluated the impact of memory and latent vector sizes on
+                                                                               MemAE's performance. Fig. 9 illustrates the AUCs of MeNU with vary-
+    For comparison, we employed three machine learning algorithms              ing memory and latent vector sizes on the ALFA dataset. A small
+with default hyperparameters: OCSVM, local outlier factor (LOF), and           memory size reduces the number of parameters but degrades perfor-
+isolation forest (IF), which are commonly used for anomaly detec-              mance. Conversely, a large memory retains more patterns but decreases
+tion (Whelan et al., 2022; Da Silva et al., 2023). Additionally, we tested     performance due to excessive information relative to the dataset size.
+a plain autoencoder to evaluate the contribution of the memory module          MeNU achieved the highest AUC with a memory size of 600, while
+to the overall performance.                                                    performance dropped significantly with smaller (50 and 100) and larger
+                                                                               (800 and 1,000) memory sizes. Similarly, a small latent vector impairs
+4.2.1. ALFA dataset                                                            data reconstruction, while a large latent vector increases the number of
+    Table 8 shows the binary classification results of MeNU on the             parameters. MeNU's AUCs remained high when the latent vector size
+                                                                               was 12 or greater, but performance declined sharply with smaller latent
+ALFA dataset, achieving an AUC of 0.9856 and an accuracy of 0.9537,            vector sizes.
+demonstrating strong performance. Table 9 provides a detailed compar-
+ison. MeNU outperformed the autoencoder in Park et al. (2021) as well
+
+                                                                            8
+J.D. Yoo et al.                                                                                                              Computers & Security 150 (2025) 104248
+
+                            Table 7                                                Longitude
+                            Twenty selected features from the UA dataset.          Altitude (ellipsoid model)
+                                                                                   6th actuator output
+                             Feature name                                          Sensor error bitmap
+                                                                                   Variation of EKF logic state
+                             Latitude                                              Amount of filled log buffer
+                             Altitude                                              6th servo status
+                             5th actuator output                                   Raw input value of 6th channel
+                             Sensor enability bitmap
+                             EKF logic state
+                             Amount of written log
+                             5th servo status
+                             2nd actuator status
+                             Pulse width of 6th channel
+                             Amount of discharged battery
+                             Variation of sensor error bitmap
+                             Saturation conditions for multirotor motor limits
+
+                            Fig. 9. AUC values of MeNU with different memory sizes and latent vector sizes on the ALFA dataset.
+
+                                    Fig. 10. AUC values of MeNU with different memory sizes on the UA dataset.
+
+Table 8                                                                            larger memory sizes (600, 800, 1,000). AUCs remained high with latent
+Binary classification performance on the ALFA dataset.                             vector sizes of 6 or greater but decreased when using smaller sizes.
+
+                 Precision  Recall  F-Score             Accuracy  AUC              4.3. Analysis
+                                                        0.9537    0.9856
+Benign           0.9581     0.9546  0.9564                                         4.3.1. Model comparison
+Abnormal         0.9488     0.9528  0.9508                                             Table 12 summarizes the performance on the ALFA dataset. The
+
+4.2.2. UA dataset                                                                  autoencoder proposed by Park et al. (2021) has the smallest input size
+    Table 10 presents the binary classification results for the UA dataset,        but shows noncompetitive performance. Among the models, TS-MSCNN
+                                                                                   achieved the highest performance. However, MeNU is more practical
+where MeNU achieved an AUC score of 0.9988 and an accuracy of                      than the other models for three key reasons.
+0.9845. Table 11 provides detailed performance metrics. MeNU ranked
+second, with LOF ­ a simple algorithm ­ slightly outperforming it. LOF's                1. MeNU processes smaller data in a linear fashion, while TS-
+superior performance can be attributed to the straightforward nature of                     MSCNN converts input data into 2D images and employs 2D
+anomaly detection in the UA dataset. We further analyzed the dataset                        convolution layers, increasing the model's complexity.
+distribution to support this conclusion, as discussed in Section 4.3.2.
+                                                                                        2. MeNU utilizes an unsupervised approach, requiring only benign
+    Fig. 10 shows AUCs of the MeNU with varying memory and latent                           data for training, which is easier to collect compared to abnor-
+vector sizes on the UA dataset. The highest AUC score was achieved                          mal data. In contrast, TS-MSCNN relies on supervised learning,
+with a memory size of 400, with no performance gains observed for                           which necessitates well-labeled datasets.
+
+                                                                                9
+J.D. Yoo et al.                                                                                    Computers & Security 150 (2025) 104248
+
+                 Table 9
+                 Detailed binary classification performance on the ALFA dataset. The AUC values were calculated for each class from the binary classification
+                 result. (bold: best result, underline: second-best result)
+
+                 Model                                AUC                                          Accuracy
+
+                                                      Engine            Elevator  Aileron  Rudder
+
+                 Autoencoder (Park et al., 2021)      0.7646            0.8076    0.7509   0.9321  N/A
+                 TS-MSCNN (Yang et al., 2023a)        0.9977            0.9835    0.9975   0.9814  0.9799
+                 OCSVM                                0.9430            0.6856    0.4251   1.0000  0.7134
+                 LOF                                  0.9849            0.8323    0.7606   1.0000  0.8332
+                 IF                                   0.8856            0.7104    0.4229   0.9467  0.6619
+                 Autoencoder (MeNU w/o mem)           0.9773            0.6329    0.9561   1.0000  0.9055
+                 MeNU                                 0.9942            0.8255    0.9851   1.0000  0.9537
+
+Fig. 11. Distribution of preprocessed samples from the ALFA dataset. Engine and rudder failure samples are clearly separated from benign samples, resulting in high AUC scores.
+In contrast, elevator and aileron failure samples are closer to benign samples, leading to lower AUC scores.
+
+Table 10                                                                        high-dimensional, we applied dimensionality reduction for visualiza-
+Binary classification performance on the UA dataset.                            tion. Specifically, we used uniform manifold approximation and projec-
+                                                                                tion (UMAP) (McInnes et al., 2018) and adjusted the hyperparameters
+                 Precision  Recall  F-Score           Accuracy  AUC             for this purpose. The high-dimensional vectors were reduced to 2D
+                                                      0.9845    0.9988          and plotted on a 2D plane. The notations are consistent with those
+Benign           0.9929     0.9813  0.9871                                      in Section 3.3:  denotes a preprocessed sample,  is a reconstructed
+Abnormal         0.9718     0.9892  0.9805                                      sample, and  is a vector retrieved by the memory module.
+
+     3. TS-MSCNN applies data balancing techniques. In the study by                 The sample distributions were visualized to better understand the
+         Yang et al. (2023a), downsampling was used to address data             separation between them. Fig. 11 shows the distribution of benign and
+         imbalance. However, downsampling excludes certain samples              abnormal samples () from the ALFA dataset. This distribution can be
+         from training, limiting the model's ability to learn from diverse      interpreted with the result in Table 9. When abnormal samples are
+         patterns.                                                              distant from benign samples, they are easier to distinguish, resulting in
+                                                                                a higher AUC score. For example, rudder failure samples (cyan dots) are
+    Table 13 summarizes the model performances on the UA dataset.               clearly separated from benign samples (green dots), which corresponds
+All models employed an unsupervised approach and did not address                to a high AUC. Although some engine failure samples (black dots) over-
+data imbalances. MeNU, with a significantly smaller input size than             lap with or are close to benign samples, they remain distinguishable,
+the other autoencoders, outperformed them, demonstrating greater                contributing to a high AUC. Aileron failure samples (magenta dots)
+efficiency in anomaly detection.                                                overlapped more with the benign samples, resulting in slightly lower
+                                                                                AUC values. Elevator failure samples (red dots) exhibited significant
+4.3.2. Data visualization                                                       overlap with benign samples, leading to a low AUC. Fig. 12 illustrates
+    Scatter plots were created to visualize how the vectors were trans-         the distribution of preprocessed benign and abnormal samples () from
+                                                                                the UA dataset. Unlike in the ALFA dataset, all classes in the UA dataset
+formed within MeNU. Since the transformed samples and vectors were              were clearly separated, which aligns with the results shown in Table 11.
+
+                                                                            10
+J.D. Yoo et al.                                                                               Computers & Security 150 (2025) 104248
+
+                 Table 11
+                 Detailed binary classification performance on the UA dataset. The AUC values were calculated for each class from the binary classification
+                 result. (bold: best result, underline: second-best result)
+
+                 Model                                  AUC                                   Accuracy
+
+                                                        Jamming                 Spoofing
+
+                 Autoencoder (Park et al., 2021)        0.9561                  0.9304        0.9360
+                 Autoencoder (Whelan et al., 2022)      0.9811                  0.9720        0.9414
+                 Autoencoder (Da Silva et al., 2023)    0.9788                  0.9862        0.9659
+                 OCSVM                                  0.9772                  0.9908        0.9333
+                 LOF                                    0.9986                  1.0000        0.9929
+                 IF                                     0.9435                  0.9202        0.8925
+                 Autoencoder (MeNU w/o memory)          0.9971                  0.9991        0.9816
+                 MeNU                                   0.9983                  1.0000        0.9845
+
+                 Table 12                               Input size (Dimension)  ML paradigm   Data balancing
+                 Model comparison on the ALFA dataset.
+                                                        18 (1D)                 Unsupervised  No
+                  Model                                 25 (2D)                 Supervised    Yes
+                                                        21 (1D)                 Unsupervised  No
+                  Autoencoder (Park et al., 2021)       21 (1D)                 Unsupervised  No
+                  TS-MSCNN (Yang et al., 2023a)         21 (1D)                 Unsupervised  No
+                  OCSVM                                 21 (1D)                 Unsupervised  No
+                  LOF                                   21 (1D)                 Unsupervised  No
+                  IF
+                  Autoencoder (MeNU w/o memory)
+                  MeNU
+
+                 Table 13                               Input size (Dimension)  ML paradigm   Data balancing
+                 Model comparison on the UA dataset.
+                                                        34 (1D)                 Unsupervised  No
+                  Model                                 82 (1D)                 Unsupervised  No
+                                                        40 (1D)                 Unsupervised  No
+                  Autoencoder (Park et al., 2021)       20 (1D)                 Unsupervised  No
+                  Autoencoder (Whelan et al., 2022)     20 (1D)                 Unsupervised  No
+                  Autoencoder (Da Silva et al., 2023)   20 (1D)                 Unsupervised  No
+                  OCSVM                                 20 (1D)                 Unsupervised  No
+                  LOF                                   20 (1D)                 Unsupervised  No
+                  IF
+                  Autoencoder (MeNU w/o memory)
+                  MeNU
+
+Fig. 12. Distribution of the preprocessed samples from the UA dataset. Attack samples are clearly separated from benign samples, leading to high AUC scores.
+                                                                                                             11
+J.D. Yoo et al.                                                             Computers & Security 150 (2025) 104248
+
+Fig. 13. Distributions of preprocessed and reconstructed samples from the ALFA dataset, displayed on a 2D plane in scatter plots. The top histograms represent the distribution
+of  coordinates, while the right histograms show the distribution of  coordinates. The bars in the histograms indicate the number of samples in each range. Darker red areas in
+the histograms represent the intersection of the lighter red and green bars. (For interpretation of the references to color in this figure legend, the reader is referred to the web
+version of this article.)
+
+Fig. 14. Distributions of preprocessed and reconstructed samples from the UA dataset, displayed on a 2D plane in scatter plots. The top histograms represent the distribution of
+ coordinates, while the right histograms show the distribution of  coordinates. The bars in the histograms indicate the number of samples in each range. Darker red areas in
+the histograms represent the intersection of the lighter red and green bars. (For interpretation of the references to color in this figure legend, the reader is referred to the web
+version of this article.)
+
+The LOF algorithm performed particularly well in this scenario, where       nearly identical, indicating that MeNU effectively reconstructed benign
+the benign and abnormal sample clusters were distant, explaining its        samples. In contrast, Fig. 13(b) illustrates the preprocessed abnormal
+high performance.                                                           samples (green dots) and their reconstructed counterparts (red dots).
+                                                                            Although some overlap existed, the distribution shapes differed signifi-
+    We analyzed the distribution of the preprocessed and reconstructed      cantly, indicating that MeNU struggles to reconstruct abnormal samples
+samples and examined their relationship with reconstruction error.          effectively. Similarly, Fig. 14 shows the distribution of preprocessed
+While a strict comparison would require assessing the distance between      and reconstructed samples from the UA dataset. The distribution of
+each preprocessed sample and its corresponding reconstruction, the          benign samples is displayed in Fig. 14(a), where green dots repre-
+large number of samples makes this approach impractical. Instead,           sent preprocessed benign samples and red dots represent their recon-
+we compared their overall distribution patterns. Fig. 13 depicts the        structions. The near-equal distribution patterns imply that the benign
+distribution of preprocessed and reconstructed samples from the ALFA        samples were well-reconstructed. In Fig. 14(b), however, the prepro-
+dataset. The distribution of benign samples is shown in Fig. 13(a),         cessed abnormal samples (green dots) and their reconstructed versions
+where green dots represent preprocessed benign samples, and red dots        (red dots) show entirely different distributions, confirming that MeNU
+represent their corresponding reconstructions. The distributions were
+
+                                                                        12
+J.D. Yoo et al.                                                               Computers & Security 150 (2025) 104248
+
+Fig. 15. Memory item distribution from MemAE trained on the ALFA dataset. The memory stores prototypical benign patterns, resulting in significant overlap between the
+distribution of memory items and benign samples.
+
+Fig. 16. Memory item distribution from MemAE trained on the ALFA dataset. The memory stores prototypical benign patterns, resulting in significant overlap between the
+distribution of memory items and benign samples.
+
+poorly reconstructs abnormal samples, which helps in distinguishing           around the memory items, suggesting that prototypical benign patterns
+them from benign samples.                                                     were effectively stored in memory.
+
+    We visualized the memory items and compared them with the                 5. Discussion
+benign samples. Fig. 15 shows the distribution of benign samples and
+memory items from the ALFA dataset. Specifically, Fig. 15(a) illustrates          In this paper, we proposed MeNU for UAV anomaly detection, which
+the distribution of retrieved vectors from benign samples (red dots)          preprocesses sensor readings and trains MemAE on the processed data.
+and memory items (green triangles). Since the retrieved vector is a           We conducted experiments on two datasets and compared MeNU's
+linear combination of memory items, its distribution is not perfectly         performance with models from previous studies. MeNU demonstrated
+aligned with the memory items. However, the retrieved vectors clus-           superior detection ability, requiring fewer features for training and
+tered around the memory items, with minimal distance between them.            less labeling effort due to its unsupervised learning approach. We thus
+Fig. 15(b) presents the distribution of reconstructed benign samples          concluded that MeNU is effective for UAV anomaly detection based on
+(red dots) and decoded memory items (green triangles). The recon-             the experimental results. However, despite its effectiveness, MeNU has
+structed benign samples were distributed near the decoded memory              limitations that require improvement, as outlined below:
+items, indicating that the memory module successfully retained pro-
+totypical benign patterns. Similarly, Fig. 16 depicts the distribution             1. Performance on specific anomaly classes: Although MeNU's
+of benign samples and memory items from the UA dataset. Fig. 16(a)                     binary classification performance on the ALFA dataset was gen-
+shows the retrieved vectors and memory items, while Fig. 16(b) illus-                  erally strong, it underperformed on elevator failure samples.
+trates the reconstructed benign samples and decoded memory items. As                   Visualization analysis showed that these samples had a distri-
+with the ALFA dataset, the benign samples in the UA dataset clustered                  bution similar to benign samples, and their small sample size
+
+                                                                          13
+J.D. Yoo et al.                                                                                                                                     Computers & Security 150 (2025) 104248
+
+         limited their influence on feature selection. Two approaches              Declaration of competing interest
+         can address this limitation: (a) Our current method focuses on
+         binary classification, treating all failure types as a single abnor-          The authors declare that they have no known competing finan-
+         mal class. Implementing a more advanced preprocessing method              cial interests or personal relationships that could have appeared to
+         that considers each failure type independently could yield more           influence the work reported in this paper.
+         refined features and enhance performance. (b) The MemAE's
+         hyperparameters and architecture can be further optimized. Its            Acknowledgments
+         current configuration was tailored for binary classification. Tun-
+         ing the hyperparameters and adjusting the layers could improve                This work was supported by Institute for Information & Communi-
+         performance across all failure classes.                                   cations Technology Planning & Evaluation (IITP) grant funded by the
+     2. Need for more diverse datasets: We validated MeNU on two                   Korea government (MSIT) (No. 2020-0-00374, Development of Security
+         well-known datasets, but these datasets may be specific to cer-           Primitives for Unmanned Vehicles).
+         tain UAV types. To enhance real-world applicability, it is es-
+         sential to incorporate additional datasets from various UAV               Data availability
+         platforms, such as fixed-wing UAVs, quadcopters, and verti-
+         cal takeoff and landing (VTOL) systems. This would facilitate                 We used publicly available data, and our code can be available upon
+         the development of generalized features and models applicable             request.
+         across different UAV systems. Furthermore, UAV anomalies are
+         more diverse than those represented in the two datasets. Future           References
+         research should explore additional failure modes and attacks,
+         such as message injection or sensor tampering (Kong, 2021).               Abu Al-Haija, Q., Al Badawi, A., 2022. High-performance intrusion detection system for
+     3. Anomaly type identification: Although MeNU effectively dis-                     networked UAVs via deep learning. Neural Comput. Appl. 34 (13), 10885­10900.
+         tinguishes between benign and abnormal states, it does not                     http://dx.doi.org/10.1007/s00521- 022- 07015- 9.
+         identify whether the anomaly is caused by a failure or a cyber-
+         attack. Accurately identifying the specific cause of an anomaly           Almomani, I., Al-Kasasbeh, B., AL-Akhras, M., 2016. WSN-DS: A dataset for intrusion
+         is crucial for UAV operators. Future research should focus on                  detection systems in wireless sensor networks. J. Sensors 2016 (1), 4731953. http://
+         gathering more diverse anomaly data and developing an ad-                      dx.doi.org/10.1155/2016/4731953, arXiv:https://onlinelibrary.wiley.com/doi/pdf/
+         vanced detection system that not only detects anomalies but also               10.1155/2016/4731953, URL: https://onlinelibrary.wiley.com/doi/abs/10.1155/
+         accurately classifies their types.                                             2016/4731953.
+
+6. Conclusion                                                                      Arthur, M.P., 2019. Detecting signal spoofing and jamming attacks in UAV networks
+                                                                                        using a lightweight IDS. In: 2019 International Conference on Computer, Informa-
+    In this paper, we proposed MeNU for UAV anomaly detection by                        tion and Telecommunication Systems. CITS, pp. 1­5. http://dx.doi.org/10.1109/
+utilizing the MemAE model and raw sensor readings. We leveraged                         CITS.2019.8862148.
+MemAE's ability to memorize benign patterns, which hindered the
+accurate reconstruction of abnormal samples. Two publicly available                Bae, G., Joe, I., 2020. UAV anomaly detection with distributed artificial intelligence
+datasets were used to validate MeNU, and the experimental results                       based on LSTM-AE and AE. In: Park, J.J., Yang, L.T., Jeong, Y.-S., Hao, F. (Eds.),
+demonstrated its superior performance compared to other approaches.                     Advanced Multimedia and Ubiquitous Engineering. Springer Singapore, Singapore,
+Additionally, UMAP was employed to visualize data distributions, as-                    pp. 305­310.
+sisting in the analysis of classification challenges and reconstruction
+quality, while providing evidence of the memory module's ability to re-            Basan, E., Lapina, M., Mudruk, N., Abramov, E., 2021. Intelligent intrusion detection
+tain benign patterns. MeNU can be easily integrated into UAV systems.                   system for a group of UAVs. In: Tan, Y., Shi, Y. (Eds.), Advances in Swarm
+Potential deployment locations for MeNU include the GCS and UAV                         Intelligence. Springer International Publishing, Cham, pp. 230­240.
+itself. If installed on a GCS, the GCS can periodically receive sensor
+readings from a UAV and perform anomaly detection using MeNU.                      Bell, V., Rengasamy, D., Rothwell, B., Figueredo, G.P., 2022. Anomaly detection for
+Since GCSs typically have fewer computational resource constraints,                     unmanned aerial vehicle sensor data using a stacked recurrent autoencoder method
+a single instance of MeNU can potentially monitor multiple UAVs                         with dynamic thresholding. arXiv:2203.04734.
+simultaneously. Alternatively, if MeNU is installed directly on a UAV, a
+companion computer such as a Raspberry Pi or NVIDIA TX2 can handle                 Birnbaum, Z., Dolgikh, A., Skormin, V., O'Brien, E., Muller, D., Stracquodaine, C., 2016.
+complex computations and run MeNU. The UAV's flight controller will                     Unmanned aerial vehicle security using recursive parameter estimation. J. Intell.
+transmit collected sensor readings to the companion computer, where                     Robot. Syst. 84 (1), 107­120. http://dx.doi.org/10.1007/s10846-015-0284-1.
+MeNU can then detect anomalies. Future work will focus on applying
+new datasets from various UAV vendors to further validate MeNU's                   Bouhamed, O., Bouachir, O., Aloqaily, M., Ridhawi, I.A., 2021. Lightweight IDS for
+applicability. These diverse datasets will enhance its performance and                  UAV networks: A periodic deep reinforcement learning-based approach. In: 2021
+robustness. We also aim to develop an advanced anomaly detector                         IFIP/IEEE International Symposium on Integrated Network Management. IM, pp.
+capable of identifying specific anomaly types.                                          1032­1037.
+
+CRediT authorship contribution statement                                           Cosier, C., 2013. `I don't know whether it's a bomb or not': Train driver flummoxed after
+                                                                                        drone hits Sydney Harbour Bridge. URL: https://www.smh.com.au/technology/i-
+    Jeong Do Yoo: Writing ­ review & editing, Writing ­ original draft,                 dont- know- whether- its- a- bomb- or- not- train- driver- flummoxed- after- drone- hits-
+Visualization, Methodology, Investigation, Formal analysis, Data cura-                  sydney-harbour-bridge-20131126-2y76m.html. (Accessed: 28 January 2024).
+tion, Conceptualization. Gang Min Kim: Writing ­ review & editing,
+Validation, Data curation. Min Geun Song: Writing ­ review & editing,              Da Silva, L.M., Ferrão, I.G., Dezan, C., Espes, D., Branco, K.R.L.J.C., 2023. Anomaly-
+Validation, Data curation. Huy Kang Kim: Writing ­ review & editing,                    based intrusion detection system for in-flight and network security in UAV swarm.
+Validation, Supervision.                                                                In: 2023 International Conference on Unmanned Aircraft Systems. ICUAS, pp.
+                                                                                        812­819. http://dx.doi.org/10.1109/ICUAS57906.2023.10155873.
+
+                                                                                   Dudukcu, H.V., Taskiran, M., Kahraman, N., 2022. Unmanned Aerial Vehicles (UAVs)
+                                                                                        battery power anomaly detection using temporal convolutional network with simple
+                                                                                        moving average algorithm. In: 2022 International Conference on INnovations in
+                                                                                        Intelligent SysTems and Applications. INISTA, pp. 1­5. http://dx.doi.org/10.1109/
+                                                                                        INISTA55318.2022.9894193.
+
+                                                                                   Galvan, J., Raja, A., Li, Y., Yuan, J., 2021. Sensor data-driven UAV anomaly de-
+                                                                                        tection using deep learning approach. In: MILCOM 2021 - 2021 IEEE Military
+                                                                                        Communications Conference. MILCOM, pp. 589­594. http://dx.doi.org/10.1109/
+                                                                                        MILCOM52596.2021.9653036.
+
+                                                                                   Gong, D., Liu, L., Le, V., Saha, B., Mansour, M.R., Venkatesh, S., Hengel, A.v.d., 2019.
+                                                                                        Memorizing normality to detect anomaly: Memory-augmented deep autoencoder
+                                                                                        for unsupervised anomaly detection. In: Proceedings of the IEEE/CVF International
+                                                                                        Conference on Computer Vision. ICCV.
+
+                                                                                   Guo, K., Liu, L., Shi, S., Liu, D., Peng, X., 2019. UAV sensor fault detection using
+                                                                                        a classifier without negative samples: A local density regulated optimization
+                                                                                        algorithm. Sensors 19 (4), http://dx.doi.org/10.3390/s19040771, URL: https://
+                                                                                        www.mdpi.com/1424- 8220/19/4/771.
+
+                                                                               14
+J.D. Yoo et al.                                                                                                                                                   Computers & Security 150 (2025) 104248
+
+Jeon, S., Kang, J., Kim, J., Cha, H., 2023. Detecting structural anomalies of quadcopter         Whelan, J., Sangarapillai, T., Minawi, O., Almehmadi, A., El-Khatib, K., 2020a. Novelty-
+     UAVs based on LSTM autoencoder. Pervasive Mob. Comput. 88, 101736. http:                         based intrusion detection of sensor attacks on unmanned aerial vehicles. In:
+     //dx.doi.org/10.1016/j.pmcj.2022.101736, URL: https://www.sciencedirect.com/                     Proceedings of the 16th ACM Symposium on QoS and Security for Wireless and
+     science/article/pii/S1574119222001493.                                                           Mobile Networks. In: Q2SWinet '20, Association for Computing Machinery, New
+                                                                                                      York, NY, USA, pp. 23­28. http://dx.doi.org/10.1145/3416013.3426446.
+Jeong, S., Park, E., Seo, K.U., Yoo, J.D., Kim, H.K., 2021. MUVIDS: False MAVLink
+     injection attack detection in communication for unmanned vehicles. In: Workshop             Whelan, J., Sangarapillai, T., Minawi, O., Almehmadi, A., El-Khatib, K., 2020b.
+     on Automotive and Autonomous Vehicle Security, Vol. 2021. AutoSec, p. 25.                        UAV attack dataset. IEEE Dataport, URL: http://dx.doi.org/10.21227/00dg-0d12,
+                                                                                                      (Accessed: 11 January 2024).
+Jia, M., Raja, A., Yuan, J., 2023. A hybrid delay-aware approach towards UAV
+     flight data anomaly detection. In: 2023 International Conference on Computing,              Xiaowei, W., 2023. An optimized CNN-SVM algorithm for UAV anomaly detection. In:
+     Networking and Communications. ICNC, pp. 176­180. http://dx.doi.org/10.1109/                     2023 IEEE 2nd International Conference on Electrical Engineering, Big Data and
+     ICNC57223.2023.10074138.                                                                         Algorithms. EEBDA, pp. 1488­1494. http://dx.doi.org/10.1109/EEBDA56825.2023.
+                                                                                                      10090683.
+Jiang, G., Nan, P., Zhang, J., Li, Y., Li, X., 2024. Robust spatial-temporal autoen-
+     coder for unsupervised anomaly detection of unmanned aerial vehicle with flight             Yang, T., Chen, J., Deng, H., Lu, Y., 2023a. UAV abnormal state detection model based
+     data. IEEE Trans. Instrum. Meas. 73, 1­14. http://dx.doi.org/10.1109/TIM.2024.                   on timestamp slice and multi-separable CNN. Electronics 12 (6), http://dx.doi.
+     3428649.                                                                                         org/10.3390/electronics12061299, URL: https://www.mdpi.com/2079-9292/12/6/
+                                                                                                      1299.
+Keipour, A., 2020. AirLab Failure and Anomaly (ALFA) dataset - AirLab. URL: https:
+     //theairlab.org/alfa-dataset/. (Accessed: 11 January 2024).                                 Yang, L., Li, S., Li, C., Zhang, A., Zhang, X., 2023b. A survey of unmanned aerial vehicle
+                                                                                                      flight data anomaly detection: Technologies, applications, and future directions. Sci.
+Keipour, A., Mousaei, M., Scherer, S., 2019. Automatic real-time anomaly detection for                China Technol. Sci. 66 (4), 901­919. http://dx.doi.org/10.1007/s11431-022-2213-
+     autonomous aerial vehicles. In: 2019 IEEE International Conference on Robotics and               8.
+     Automation. ICRA, pp. 5679­5685. http://dx.doi.org/10.1109/ICRA.2019.8794286.
+                                                                                                 Yang, L., Li, S., Li, C., Zhu, C., 2024a. Data-driven multivariate regression-based
+Keipour, A., Mousaei, M., Scherer, S., 2020. ALFA: A dataset for UAV fault and anomaly                anomaly detection and recovery of unmanned aerial vehicle flight data. J. Comput.
+     detection. Int. J. Robot. Res. 1­6. http://dx.doi.org/10.1177/0278364920966642.                  Des. Eng. 11 (2), 176­193. http://dx.doi.org/10.1093/jcde/qwae023.
+
+Kim, K., Nalluri, S., Kashinath, A., Wang, Y., Mohan, S., Pajic, M., Li, B., 2020. Security      Yang, L., Li, S., Zhu, C., Zhang, A., Liao, Z., 2024b. Spatio-temporal correlation-
+     analysis against spoofing attacks for distributed UAVs. In: Decentralized IoT Systems            based multiple regression for anomaly detection and recovery of unmanned
+     and Security. pp. 1­6.                                                                           aerial vehicle flight data. Adv. Eng. Inform. 60, 102440. http://dx.doi.org/10.
+                                                                                                      1016/j.aei.2024.102440, URL: https://www.sciencedirect.com/science/article/pii/
+Kim, D., Song, Y., Kwon, S., Kim, H., Yoo, J.D., Kim, H.K., 2022. UAVCAN dataset                      S1474034624000880.
+     description. arXiv:2212.09268, URL: https://arxiv.org/abs/2212.09268.
+                                                                                                 Yoo, J.D., Kim, H., Kim, H.K., 2024. GUIDE: GAN-based UAV IDS enhancement.
+Kong, P.-Y., 2021. A survey of cyberattack countermeasures for unmanned aerial                        Comput. Secur. 147, 104073. http://dx.doi.org/10.1016/j.cose.2024.104073, URL:
+     vehicles. IEEE Access 9, 148244­148263. http://dx.doi.org/10.1109/ACCESS.2021.                   https://www.sciencedirect.com/science/article/pii/S016740482400378X.
+     3124996.
+                                                                                                                                      Jeong Do Yoo received the B.S. degree in computer science
+Lu, H., Wang, Z., Shi, Y., 2024. Unmanned aerial vehicle flight data anomaly detection                                                from Korea University, Seoul, in 2018, where he is currently
+     based on multirate-aware LSTM. IEEE Trans. Instrum. Meas. 73, 1­13. http://dx.                                                   pursuing the M.S. and Ph.D. degrees in computer security.
+     doi.org/10.1109/TIM.2024.3440379.                                                                                                His current research interests include computer security,
+                                                                                                                                      data analytics and artificial intelligence.
+McInnes, L., Healy, J., Saul, N., Grossberger, L., 2018. UMAP: Uniform manifold
+     approximation and projection. J. Open Source Softw. 3 (29), 861.                                                                 Gang Min Kim received the B.S. degree in Information
+                                                                                                                                      Technology and Engineering from Jeonbuk National Uni-
+Mirsky, Y., Doitshman, T., Elovici, Y., Shabtai, A., 2018. Kitsune: An ensemble                                                       versity, Jeonju, in 2023. Currently he is pursuing the M.S.
+     of autoencoders for online network intrusion detection. In: The Network and                                                      degree in school of Cybersecurity, Korea University. His
+     Distributed System Security Symposium (NDSS) 2018.                                                                               research interests security, anomaly detection and artificial
+                                                                                                                                      intelligence.
+Panice, G., Luongo, S., Gigante, G., Pascarella, D., Di Benedetto, C., Vozella, A.,
+     Pescapè, A., 2017. A SVM-based detection approach for GPS spoofing attacks to                                                    Min Geun Song received the B.S. degree in Statistics and
+     UAV. In: 2017 23rd International Conference on Automation and Computing. ICAC,                                                   Information Security from Korea University, Seoul, Korea in
+     pp. 1­11. http://dx.doi.org/10.23919/IConAC.2017.8081999.                                                                        2023. He is currently pursuing the M.S. and Ph.D. degrees in
+                                                                                                                                      Information Security. His research interests include artificial
+Park, K.H., Park, E., Kim, H.K., 2021. Unsupervised fault detection on unmanned aerial                                                intelligence and attack graph.
+     vehicles: Encoding and thresholding approach. Sensors 21 (6), http://dx.doi.org/
+     10.3390/s21062208, URL: https://www.mdpi.com/1424-8220/21/6/2208.                                                                Huy Kang Kim received his B.S. degree in industrial
+                                                                                                                                      management and M.S. and Ph.D. degrees in industrial and
+Park, J.-H., Shanbhag, S., Chang, D.E., 2022. Model-free unsupervised anomaly de-                                                     systems engineering from KAIST in 1997, 2000 and 2009,
+     tection of a general robotic system using a stacked LSTM and its application to a                                                respectively. He founded A3 Security Consulting, the first
+     fixed-wing unmanned aerial vehicle. In: 2022 IEEE/RSJ International Conference on                                                information security consulting company in Korea in 1999.
+     Intelligent Robots and Systems. IROS, pp. 4287­4293. http://dx.doi.org/10.1109/                                                  Currently he is a professor in School of Cybersecurity,
+     IROS47612.2022.9981950.                                                                                                          Korea University. Before joining Korea University, he was a
+                                                                                                                                      technical director (TD) and a head of information security
+Sedjelmaci, H., Senouci, S.M., Ansari, N., 2018. A hierarchical detection and response                                                department of NCSOFT (2004­2010). His research interests
+     system to enhance security against lethal cyber-attacks in UAV networks. IEEE                                                    include solving security problems in connected autonomous
+     Trans. Syst. Man Cybern.: Syst. 48 (9), 1594­1606. http://dx.doi.org/10.1109/                                                    vehicles.
+     TSMC.2017.2681698.
+
+Shrestha, R., Omidkar, A., Roudi, S.A., Abbas, R., Kim, S., 2021. Machine-learning-
+     enabled intrusion detection system for cellular connected UAV networks. Electronics
+     10 (13), http://dx.doi.org/10.3390/electronics10131549, URL: https://www.mdpi.
+     com/2079- 9292/10/13/1549.
+
+Taylor, B., 2013. Thor Flight 98. University Digital Conservancy, URL: https://hdl.
+     handle.net/11299/174375. (Accessed: 15 September 2024).
+
+Taylor, B., 2014. Thor Flight 104. University Digital Conservancy, URL: https://hdl.
+     handle.net/11299/174228. (Accessed: 15 September 2024).
+
+Tlili, F., Ayed, S., Chaari Fourati, L., 2024. Exhaustive distributed intrusion detection
+     system for UAVs attacks detection and security enforcement (E-DIDS). Comput.
+     Secur. 142, 103878. http://dx.doi.org/10.1016/j.cose.2024.103878, URL: https:
+     //www.sciencedirect.com/science/article/pii/S0167404824001792.
+
+Venkataraman, R., 2017. Vireo Flight 7. University Digital Conservancy, URL: https:
+     //hdl.handle.net/11299/198034. (Accessed: 15 September 2024).
+
+Wang, G., Ai, J., Mo, L., Yi, X., Wu, P., Wu, X., Kong, L., 2023. Anomaly detection for
+     data from unmanned systems via improved graph neural networks with attention
+     mechanism. Drones 7 (5), http://dx.doi.org/10.3390/drones7050326, URL: https:
+     //www.mdpi.com/2504- 446X/7/5/326.
+
+Wang, Y., Li, S., Yang, L., Zhang, Y., Li, C., Zhang, A., An, X., 2024. Deeply integrated
+     autoencoder-based anomaly detection and critical parameter identification for
+     unmanned aerial vehicle actuators. IEEE Sens. J. 24 (15), 24905­24920. http:
+     //dx.doi.org/10.1109/JSEN.2024.3406760.
+
+Whelan, J., Almehmadi, A., El-Khatib, K., 2022. Artificial intelligence for in-
+     trusion detection systems in unmanned aerial vehicles. Comput. Electr. Eng.
+     99, 107784. http://dx.doi.org/10.1016/j.compeleceng.2022.107784, URL: https://
+     www.sciencedirect.com/science/article/pii/S0045790622000842.
+
+                                                                                             15
+

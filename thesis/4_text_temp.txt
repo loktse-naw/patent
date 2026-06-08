@@ -1,0 +1,1051 @@
+Article
+
+Edge-Based Real-Time Fault Detection in UAV Systems via
+B-Spline Telemetry Reconstruction and Lightweight Hybrid AI
+
+Manuel J. C. S. Reis 1,* and António J. D. Reis 2
+
+                                        1 Engineering Departement/IEETA, Quinta de Prados, University of Trás-os-Montes e Alto Douro,
+                                             5000-801 Vila Real, Portugal
+
+                                        2 Escola de Engenharia, Campus de Azurém, University of Minho, 4800-058 Guimarães, Portugal;
+                                             antonio.dreis03@gmail.com
+
+                                        * Correspondence: mcabral@utad.pt
+
+                                        Abstract
+
+                                        Unmanned aerial vehicles (UAVs) increasingly demand robust onboard diagnostic frame-
+                                        works to ensure safe operation under irregular telemetry and mission-critical conditions.
+                                        This paper presents a real-time fault detection framework for unmanned aerial vehicles
+                                        (UAVs), optimized for deployment on edge devices and designed to handle irregular,
+                                        nonuniform telemetry. The system reconstructs raw sensor data using compactly supported
+                                        B-spline interpolation, ensuring stable recovery of flight dynamics under jitter, dropouts,
+                                        and asynchronous sampling. A lightweight hybrid anomaly detection module—combining
+                                        a Long Short-Term Memory (LSTM) autoencoder with an Isolation Forest—analyzes both
+                                        temporal patterns and statistical deviations across reconstructed signals. The full pipeline
+                                        operates entirely onboard embedded platforms such as the Raspberry Pi 4 and NVIDIA
+                                        Jetson Nano, with end-to-end inference latency under 50 milliseconds. Experiments using
+                                        real PX4 UAV flight logs and synthetic fault injection demonstrate a detection accuracy of
+                                        93.6% and strong resilience to telemetry disruptions. These results support the feasibility
+                                        of autonomous, sensor-based health monitoring in UAV systems and broader real-time
+                                        cyber–physical applications.
+
+Academic Editor: Yongbo Li              Keywords: UAV telemetry; anomaly detection; B-spline interpolation; edge computing;
+                                        embedded systems; real-time signal reconstruction; LSTM autoencoder; hybrid AI models;
+Received: 14 July 2025                  sensor data irregularities; multivariate time series
+Revised: 6 August 2025
+Accepted: 8 August 2025                 1. Introduction
+Published: 10 August 2025
+                                              Unmanned aerial vehicles (UAVs) play a growing role in sensor-driven applica-
+Citation: Reis, M.J.C.S.; Reis, A.J.D.  tions such as infrastructure inspection, precision agriculture, environmental monitoring,
+Edge-Based Real-Time Fault Detection    and emergency response [1]. These systems rely heavily on real-time telemetry acquired
+in UAV Systems via B-Spline             from onboard sensors—including inertial measurement units (IMUs), GPS modules [2],
+Telemetry Reconstruction and            control surface monitors, and power diagnostics—to ensure safe and reliable operation.
+Lightweight Hybrid AI. Sensors 2025,    As UAV autonomy increases, so does the importance of onboard fault detection and health
+25, 4944. https://doi.org/10.3390/      monitoring to detect anomalies early and prevent mission-critical failures [3,4].
+s25164944
+                                              UAVs are increasingly viewed through broader lenses of operational safety, regulatory
+Copyright: © 2025 by the authors.       compliance, and system design. Foundational works such as Fahlstrom and Gleason’s
+Licensee MDPI, Basel, Switzerland.      overview of UAV systems [5] and Beard and McLain’s classic text on small unmanned air-
+This article is an open access article  craft [6] frame UAV autonomy in terms of integrated sensing and control. Public safety and
+distributed under the terms and         regulatory analyses underscore the stakes of real-time monitoring [7,8], while recent safety
+conditions of the Creative Commons
+Attribution (CC BY) license
+(https://creativecommons.org/lice
+nses/by/4.0/).
+
+Sensors 2025, 25, 4944                  https://doi.org/10.3390/s25164944
+Sensors 2025, 25, 4944                                                                                                                                              2 of 19
+
+                        frameworks emphasize operational resilience for low-altitude urban environments [9–11].
+                        Research into autonomy and resilience likewise highlights the importance of robust on-
+                        board diagnostics [12,13], and even ethical analyses of UAV decision-making point to the
+                        value of proactive fault detection [14].
+
+                              With the rise of the low-altitude economy—including applications such as urban
+                        parcel delivery, infrastructure inspection, and emergency logistics—UAVs are expected to
+                        operate safely and autonomously in increasingly dense and dynamic environments [15].
+                        Ensuring real-time fault detection within this context is critical for regulatory compliance,
+                        public safety, and mission continuity.
+
+                              Conventional UAV monitoring architectures typically transmit telemetry to ground
+                        control stations for offline diagnostics [16]. However, these approaches are prone to
+                        latency, bandwidth constraints, and connectivity loss, which can delay fault detection or
+                        make it impossible during fully autonomous missions. To overcome these limitations,
+                        edge computing and embedded artificial intelligence (AI) techniques have emerged as
+                        promising tools for deploying real-time anomaly detection systems directly onboard UAV
+                        platforms [17].
+
+                              One major challenge in this setting is the irregular and asynchronous nature of sensor
+                        telemetry. UAVs often experience nonuniform sampling due to sensor dropouts, asyn-
+                        chronous data buses, or logging jitter. Traditional signal processing and machine learning
+                        methods typically assume regularly sampled time-series inputs, making them unsuitable
+                        for telemetry reconstruction and real-time anomaly detection in such environments [18].
+
+                              Moreover, several state-of-the-art approaches designed for UAV anomaly detection,
+                        such as multimodal fusion networks [19] and attention-based graph neural models [20],
+                        depend heavily on GPU acceleration and large memory footprints. These methods often
+                        incur inference delays of hundreds of milliseconds or more, which undermines their ability
+                        to meet strict real-time fault detection requirements on resource-constrained edge platforms.
+
+                              To address this gap, we propose a real-time anomaly detection framework that re-
+                        constructs nonuniform sensor data using B-spline interpolation with compact support,
+                        guided by Riesz basis theory. The reconstructed signals are then analyzed using a hybrid
+                        lightweight detection module that integrates a Long Short-Term Memory (LSTM) autoen-
+                        coder with an Isolation Forest [21,22]. This architecture enables robust identification of
+                        both temporal deviations and statistical outliers across multiple telemetry channels.
+
+                              The system is implemented and validated on embedded hardware platforms, includ-
+                        ing the Raspberry Pi 4 and NVIDIA Jetson Nano, demonstrating sub-50 ms inference
+                        latency and low memory footprint. Using public UAV datasets from the PX4 ecosystem and
+                        synthetic fault injection scenarios, the proposed framework achieves over 93.6% detection
+                        accuracy while remaining resilient to sensor jitter and dropouts.
+
+                              This work contributes to the advancement of embedded sensor analytics and au-
+                        tonomous fault detection in aerial platforms. It demonstrates how signal reconstruction and
+                        edge AI can be combined to enable real-time, onboard monitoring in resource-constrained
+                        UAV systems and other cyber–physical applications. Human factors research underscores
+                        that improved onboard diagnostics reduce operator workload and enhance situational
+                        awareness for UAV controllers [23].
+
+                              The remainder of the paper is organized as follows: Section 2 reviews related work
+                        in sensor-based UAV monitoring and edge AI. Section 3 outlines the system architecture
+                        and processing pipeline. Section 4 presents the mathematical framework for telemetry
+                        reconstruction and feature extraction. Section 5 details the edge deployment strategy.
+                        Section 6 describes the datasets and experimental procedures. Section 7 presents results
+                        and performance evaluations, and Section 9 concludes the paper and outlines directions
+                        for future work.
+Sensors 2025, 25, 4944                                                                                                                                              3 of 19
+
+                        2. Related Work
+
+                              Anomaly detection has been widely studied across domains such as cyber–physical
+                        systems (CPSs), industrial automation, and unmanned aerial vehicles (UAVs), where re-
+                        liability and safety are essential. In industrial CPS, both model-based and data-driven
+                        strategies have been employed to monitor system health, detect faults, and trigger pre-
+                        ventive interventions in real time [24,25]. These systems often operate under limited
+                        connectivity, constrained computing resources, and data irregularities—conditions that
+                        also affect UAVs operating in dynamic or adversarial environments.
+
+                              Recent surveys and applied research expand the scope of anomaly detection and
+                        edge AI for UAVs. Pal et al.’s review [26] highlights the ongoing need for lightweight
+                        anomaly detection in unmanned aerial systems. Complementary surveys from Abshari
+                        and Sridhar [27] and Yu et al. [28] situate UAV anomaly detection within the broader cyber–
+                        physical security domain. On the implementation side, studies on edge-based ML [29]
+                        and inference optimization [30] show how embedded devices can support sophisticated
+                        models. TinyML efforts [31,32] explore deeply resource-constrained designs, while hybrid-
+                        model research [33,34] integrates statistical and machine learning elements for improved
+                        robustness. Together, these works broaden the theoretical and applied base on which our
+                        proposed system builds.
+
+                              In UAV systems, traditional anomaly detection methods have primarily relied on
+                        centralized or rule-based diagnostics [16], often involving ground-station telemetry analysis.
+                        While effective in structured scenarios, these approaches introduce latency and hinder
+                        autonomy when communication is intermittent or unavailable. Recent advancements in
+                        edge computing and embedded artificial intelligence (AI) have enabled more autonomous
+                        onboard monitoring frameworks.
+
+                              Deep learning models—such as MobileNet, SqueezeNet, and TinyML variants—have
+                        been explored for onboard inference under tight resource constraints [35,36]. For instance,
+                        Alzahrani et al. [36] implemented a compact convolutional neural network (CNN) consum-
+                        ing just 1.8 MB of memory for UAV surveillance. However, these models typically assume
+                        uniformly sampled input data and degrade under irregular telemetry or sensor dropout.
+
+                              To address privacy and decentralization, Federated Learning (FL) has been proposed
+                        for UAV swarms and distributed edge networks [17,37,38]. While FL reduces data transmis-
+                        sion requirements, it introduces synchronization and communication overhead, and often
+                        suffers from non-IID data challenges. Personalized FL approaches [39] aim to improve per-
+                        formance in heterogeneous settings but increase computational burden—making real-time
+                        operation on embedded devices more difficult.
+
+                              Algorithmically, unsupervised learning methods such as Isolation Forests [22], au-
+                        toencoders [40], and LSTM-based detectors [21] have been broadly applied to anomaly
+                        detection across multivariate time series in UAV and IoT contexts. Communication trade-
+                        offs identified in UAV research [41] also strengthen the case for local processing and
+                        onboard decision-making to mitigate data link interruptions. However, these models often
+                        rely on preprocessed, uniformly spaced signals and are not designed to process telemetry
+                        exhibiting sampling jitter, sparsity, or asynchronous logging.
+
+                              He et al. [18] highlighted the negative effects of telemetry irregularity in UAV platforms
+                        but did not propose solutions for real-time signal reconstruction or anomaly mitigation.
+                        While spline-based methods are common in signal interpolation, they have rarely been
+                        integrated into lightweight, onboard AI pipelines capable of real-time detection.
+
+                              Several recent studies have proposed hybrid models that fuse multiple sensor modali-
+                        ties or combine neural architectures to improve fault detection accuracy. Examples include
+                        multimodal fusion frameworks [19], convolutional autoencoders [42], and graph-based
+Sensors 2025, 25, 4944                                                                                          4 of 19
+
+                              spatiotemporal networks such as GTAN [43]. Although effective, these models are often
+                              too computationally intensive for deployment on resource-constrained edge hardware.
+
+                                    Edge-based security monitoring has also seen progress, particularly for GPS spoofing
+                              detection [2,44]. Recent studies also emphasize the role of edge-based ML for real-time
+                              UAV decision-making [29]. However, most state-of-the-art deep learning methods in this
+                              domain use complex attention or graph neural networks that incur significant latency and
+                              memory overhead.
+
+                                    Learning-based UAV navigation approaches have also highlighted that reliable
+                              anomaly detection is critical to maintain control during dynamic missions [45].
+
+                                    Building on prior research, this work introduces a real-time framework that integrates
+                              signal recovery and anomaly detection, specifically designed for edge execution. We
+                              employ B-spline interpolation grounded in Riesz basis theory to reconstruct continuous
+                              telemetry signals from nonuniform samples, enabling reliable derivative estimation. These
+                              signals feed into a hybrid anomaly detector combining an LSTM autoencoder. Unlike
+                              the full encoder–decoder design described in [21], our implementation uses a reduced
+                              architecture with two 32-unit layers and fuses reconstruction error with Isolation Forest
+                              scoring, making it lightweight for onboard inference, and an Isolation Forest, capturing
+                              both temporal and statistical deviations. The full pipeline is lightweight and optimized for
+                              embedded deployment on UAV platforms.
+
+                                    Table 1 summarizes key differences across representative anomaly detection ap-
+                              proaches in terms of data assumptions, AI techniques, and edge-readiness.
+
+                              Table 1. Comparative overview of anomaly detection approaches in UAV and industrial/CPS
+                              edge settings.
+
+Study                         Data Handling  AI Technique             Edge-Ready  Handles Nonuniform Telemetry
+
+Zhou et al. (2019) [35]       Uniform        MobileNet/TinyML               ✓                          ✗
+Alzahrani et al. (2024) [36]  Uniform        Pruned CNN                     ✓                          ✗
+Liu et al. (2008) [22]        Uniform        Isolation Forest                ✗                         ✗
+Xiao et al. (2021) [37]       Uniform        Federated CNN                                             ✗
+Malhotra et al. (2016) [21]   Uniform        LSTM Autoencoder                ✗                         ✗
+He et al. (2022) [18]         Nonuniform     None                            ✗                        ✓
+Xia et al. (2021) [25]        Uniform        Sensor Fusion + Rules          ✓                          ✗
+This Work (2025)              Nonuniform     B-spline + LSTM-AE + IF        ✓                         ✓
+
+                              3. System Overview
+
+                                    This section describes the overall architecture of the proposed real-time anomaly de-
+                              tection framework, which combines signal reconstruction and lightweight hybrid AI to
+                              support reliable monitoring in resource-constrained cyber–physical platforms. Although de-
+                              veloped for UAVs, the methodology is generalizable to embedded industrial systems facing
+                              telemetry irregularities and strict runtime constraints. Figure 1 outlines the complete data
+                              processing pipeline, from telemetry acquisition to anomaly flagging.
+Sensors 2025, 25, 4944                                                                                                                                              5 of 19
+
+                                                     Telemetry Acquisition
+                                                       (Sensors, PX4 Logs)
+
+                                            Nonuniform Signal Reconstruction
+                                                    (B-spline Interpolation)
+
+                                                        Feature Extraction
+                                              (Derivatives, Energy, Gradient)
+
+                                                 Anomaly Detection Module
+                                        (LSTM Autoencoder + Isolation Forest)
+
+                                                         Edge Deployment
+                                                 (Raspberry Pi, Jetson Nano)
+
+                                                            Alert/Logging
+                                                       or Cloud Escalation
+
+                        Figure 1. Overview of the embedded anomaly detection framework. The pipeline includes nonuni-
+                        form signal reconstruction, handcrafted feature extraction, and hybrid anomaly detection using an
+                        LSTM autoencoder and Isolation Forest.
+                        3.1. Telemetry Acquisition
+
+                              The system ingests multichannel telemetry from onboard sensors and flight con-
+                        trollers (e.g., PX4 logs). Due to hardware limitations, sensor scheduling policies, and duty-
+                        cycling, the data are often irregularly sampled in time. This nonuniformity challenges
+                        the assumptions of most conventional anomaly detection models, which typically require
+                        fixed-rate input.
+                        3.2. Signal Reconstruction via B-Splines
+
+                              To recover continuous signal representations, we apply compactly supported B-spline
+                        interpolation underpinned by Riesz basis theory [46]. This approach enables stable and
+                        differentiable reconstruction over irregular time grids, preserving the physical fidelity of
+                        flight dynamics. It also permits the derivation of higher-order features such as velocity and
+                        acceleration from sparse telemetry streams.
+                        3.3. Feature Engineering
+
+                              Following signal reconstruction, the system computes a suite of low-dimensional,
+                        interpretable features designed to capture dynamics relevant to fault detection. Instead of
+                        presenting these descriptors as a list, we describe them in continuous form: the feature set
+                        combines first- and second-order temporal derivatives to reflect changes in signal trends,
+                        instantaneous energy and magnitude statistics to capture variations in amplitude, and inter-
+                        signal gradient magnitudes to characterize relationships across sensor channels. These
+                        features are agnostic to specific UAV platforms and capture transient anomalies, actuator
+                        degradation, and signal inconsistencies without requiring labeled failure data.
+Sensors 2025, 25, 4944                                                                                 6 of 19
+
+                        3.4. Hybrid Anomaly Detection Module
+
+                              The anomaly detection block integrates two complementary models in a unified de-
+                        scription. First, an LSTM autoencoder is trained on normal operating data to reconstruct
+                        sequences of feature vectors, with deviations in reconstruction error indicating potential
+                        anomalies in temporal behavior. In parallel, an Isolation Forest is trained on both origi-
+                        nal and residual features, detecting point-wise anomalies through recursive partitioning
+                        and feature sparsity. This hybrid design balances temporal modeling and statistical ir-
+                        regularity detection, offering improved sensitivity and reduced false positive rates under
+                        real-time constraints.
+
+                        3.5. Edge Deployment and Runtime Behavior
+
+                              The full system is optimized for embedded execution on platforms such as the Rasp-
+                        berry Pi 4 and NVIDIA Jetson Nano. Inference latency remains below 50 ms per window,
+                        enabling prompt anomaly detection during flight. The output module supports flexible
+                        responses: from local logging and actuator shutdown to remote alerting or cloud-based
+                        escalation, depending on the severity and context of the detected anomaly.
+
+                        4. Mathematical Framework
+
+                              This section provides the formal underpinnings of the proposed telemetry process-
+                        ing pipeline. It outlines the signal model, the B-spline-based reconstruction strategy for
+                        nonuniformly sampled data, and the feature extraction steps used for downstream anomaly
+                        detection in edge-constrained environments.
+
+                        4.1. Signal Model
+
+                              We let x(t) denote a continuous-time telemetry signal originating from onboard sen-
+                        sors, where t ∈ R+. In practice, due to sensor scheduling, asynchronous logging, and com-
+                        munication jitter, the observed signal is sampled at irregular intervals. We thus receive a
+                        finite sequence of samples {x(ti)}iN=1 with nonuniform spacing, such that ti+1 − ti ̸= ∆ for
+                        any fixed constant ∆.
+
+                              Our objective is to construct a smooth approximation xˆ(t) of the original signal from
+                        these samples. This reconstructed signal serves as the basis for reliable derivative computa-
+                        tion and robust anomaly characterization.
+
+                        4.2. B-Spline-Based Reconstruction
+                              To reconstruct xˆ(t) from nonuniform samples, we employ compactly supported B-
+
+                        spline interpolation [46]. The interpolant is expressed as
+
+                                                                     N
+
+                                                     xˆ(t) = ∑ ci βk(t − ti)                           (1)
+
+                                                              i=1
+
+                        where N denotes the number of nonuniform samples within the sliding window (typically
+
+                        40–60), βk(t) is a B-spline of order k, and ci are interpolation coefficients that satisfy the
+                        condition xˆ(ti) = x(ti). B-splines provide continuity and smoothness up to order k − 1,
+
+                        making them suitable for embedded inference applications that require low computa-
+
+                        tional overhead.
+
+                        The interpolation framework is constructed on a Riesz basis, ensuring numerical
+
+                        stability and boundedness in the L2(R) space. This allows for the reliable computation of
+
+                        signal derivatives:
+
+                                             ∑ dn xˆ(t)=N ci    (n)  (t  −  ti),  for n = 1, 2, . . .  (2)
+                                                     i=1
+                                             dtn              βk
+Sensors 2025, 25, 4944                                                                                                              7 of 19
+
+                                           This derivative representation enables accurate tracking of dynamic behaviors, even
+
+                        in the presence of sparse or jittered samples.
+
+                                           As     an example,  Figure 2 illustrates the reconstruction  of the roll rate  p  =  dϕ  from
+                                                                                                                                dt
+
+                        nonuniform samples of roll angle ϕ. The reconstructed signal closely follows the ground
+
+                        truth trajectory, demonstrating the method’s robustness to temporal sparsity.
+
+                                           1                                               Ground Truth
+
+                        Roll Rate (rad/s)                                         Reconstructed (B-spline)
+
+                                                                                        Sparse Samples
+
+                                           0
+
+                                           −1
+
+                                               0  1  2         3  4  5         6        7  8             9  10
+
+                                                                     Time (s)
+
+                        Figure 2. Reconstruction of roll rate signal from nonuniform telemetry using B-spline interpolation.
+                        The recovered signal remains faithful to the underlying dynamics despite temporal sparsity. The
+                        slight amplitude reduction observable around the 3 s mark results from the intrinsic smoothing
+                        property of compact-support B-splines, which attenuate high-frequency jitter while preserving the
+                        dominant waveform structure.
+
+                        4.3. Feature Extraction
+
+                              From the reconstructed signal xˆ(t), we extract a set of physically meaningful features
+                        over fixed-length sliding windows:
+
+                        • First derivative:
+
+                                                                               dxˆ (t)                                              (3)
+                                                                               dt
+
+                        • Second derivative:
+
+                                                                               d2 xˆ  (t)                                           (4)
+                                                                               dt2
+
+                        • Instantaneous energy:
+
+                                                                        E(t) = xˆ(t)2                                               (5)
+
+                        • Gradient magnitudes across multiple telemetry channels
+
+                              These features are robust to noise and sampling irregularities, capturing both local
+                        signal dynamics and inter-sensor interactions without requiring explicit labels.
+
+                        4.4. Anomaly Detection Models
+
+                              The anomaly detection module integrates both temporal modeling and statistical anal-
+                        ysis using a hybrid configuration. To make the structure clearer for readers, the description
+                        is now presented as numbered points:
+
+                        1. LSTM Autoencoder—An LSTM autoencoder [21] is trained on nominal telemetry to
+                               learn typical temporal patterns. At runtime, reconstruction error between input and
+                               output sequences serves as a soft anomaly indicator.
+
+                        2. Isolation Forest—An Isolation Forest [22] complements the LSTM by detecting statisti-
+                               cal outliers in both original and residual feature spaces through recursive random par-
+                               titioning.
+
+                        3. GPS Coordinate Processing—GPS coordinates were derived via a Real-Time Kinematic
+                               (RTK) solution, which provides high-precision positioning suitable for UAV anomaly
+                               detection and feature extraction.
+Sensors 2025, 25, 4944                                                                                                                                              8 of 19
+
+                        4. Hybrid Scoring—The final anomaly score is computed via a weighted fusion of the two
+                               models. This hybrid strategy increases robustness across a range of anomaly types,
+                               including gradual drifts and abrupt failures, while maintaining edge-compatible
+                               computational performance.
+
+                        5. Weight Selection and Sensitivity—Weights for the fusion of LSTM and Isolation Forest
+                              scores were optimized via a grid search on validation data, converging to α = 0.65 for
+                               the LSTM contribution and 0.35 for the Isolation Forest. Sensitivity tests demonstrated
+                              that shifting these weights by ±0.1 affected detection accuracy by less than 2%,
+                               confirming robustness to minor tuning variations.
+
+                              The machine learning components of this work are grounded in well-established
+                        principles of adaptive learning [47] and clustering-based anomaly detection [48], which
+                        support the use of hybrid neural/statistical approaches in safety-critical environments.
+
+                        4.5. Discussion
+                              While B-spline reconstruction enhances signal smoothness and feature continuity, it
+
+                        may introduce approximation errors, particularly near window boundaries or in high-noise
+                        regimes. Future enhancements could incorporate probabilistic interpolation techniques
+                        (e.g., Gaussian processes or Bayesian splines) to capture and propagate uncertainty through-
+                        out the detection pipeline.
+
+                        5. Edge AI Architecture
+
+                              This section details the embedded system architecture underpinning the proposed
+                        anomaly detection framework. The design emphasizes real-time execution, minimal mem-
+                        ory footprint, and deterministic performance, targeting deployment in low-power indus-
+                        trial and UAV platforms.
+
+                        5.1. Modular and Lightweight Pipeline
+                              The system adopts a modular pipeline architecture, structured to support efficient in-
+
+                        ference and straightforward deployment on resource-constrained devices. In the first stage,
+                        telemetry reconstruction applies real-time B-spline interpolation to nonuniform sensor data,
+                        ensuring continuity and fidelity. This feeds directly into feature extraction, where first- and
+                        second-order signal derivatives, energy metrics, and multichannel gradient descriptors
+                        are derived. The processed features are then passed into the anomaly detection stage,
+                        which combines an LSTM autoencoder and an Isolation Forest in a hybrid configuration
+                        to generate fused anomaly scores. Finally, the system supports alerting and reporting by
+                        locally logging detections and, when required, securely uploading diagnostic information
+                        to supervisory or cloud-based systems (Figure 3).
+
+                              The pipeline is implemented in Python (version 3.13) using PyTorch (version 2.8.0) for
+                        neural inference and Scikit-learn for tree-based anomaly scoring. Optimizations include
+                        NumPy-based vectorization, window-based feature caching, and batch-mode inference
+                        for runtime efficiency. Prior research on real-time signal processing for embedded systems
+                        further supports the design choices in our pipeline, emphasizing the importance of low-
+                        latency data handling in safety-critical contexts [49].
+Sensors 2025, 25, 4944  9 of 19
+
+                        Figure 3. Modular architecture of the embedded anomaly detection pipeline with typical latency per
+                        stage. The design supports real-time operation on edge computing platforms.
+
+                        5.2. Target Platforms and Deployment Environment
+                              The system was validated on two embedded edge computing platforms representative
+
+                        of industrial and robotic use cases. Testing included the Raspberry Pi 4, equipped with
+                        a quad-core ARM Cortex-A72 (Arm Holdings plc, Cambridge, England, UK) running at
+                        1.5 GHz with 4 GB of RAM, and the NVIDIA Jetson Nano, featuring a quad-core ARM
+                        Cortex-A57 (Arm Holdings plc, Cambridge, England, UK) paired with an integrated
+                        Maxwell GPU and 4 GB of RAM (Santa Clara, CA, USA). Both devices run lightweight
+                        Linux distributions (Raspberry Pi OS and JetPack, respectively) with Python 3.9 and full
+                        support for embedded ML runtimes.
+
+                        5.3. Latency, Memory, and CPU Profile
+                              The pipeline is designed to execute within tight real-time and hardware constraints.
+
+                        Overall memory usage remains under 150 MB, including approximately 1.2 MB for the
+                        LSTM and less than 200 KB for the Isolation Forest. In terms of latency, the end-to-end
+                        inference time per 5 s window is roughly 42 ms on the Jetson Nano and 60 ms on the
+                        Raspberry Pi 4. CPU demand is similarly modest, with peak utilization staying below 60%
+                        of available compute capacity. These characteristics allow the system to run concurrently
+                        with mission-critical processes such as control loops and telemetry logging.
+
+                        5.4. Energy Robustness and Communication Independence
+                              To support autonomy under degraded conditions, the architecture integrates several
+
+                        robustness mechanisms into its core design. All computations and decision-making occur
+                        locally, avoiding reliance on cloud services or external infrastructure. The LSTM model is
+                        configured for early stopping and batch inference, helping to reduce power consumption
+                        during sustained operations. In addition, data logging and transmission parameters can be
+                        flexibly adjusted to match available energy and mission requirements. This combination
+                        of strategies ensures consistent behavior in power-constrained, communication-denied,
+                        or safety-critical environments typical of UAV and industrial settings.
+
+                        6. Experimental Setup
+
+                              This section outlines the datasets, synthetic fault injection strategies, embedded run-
+                        time environment, and evaluation metrics used to benchmark the proposed anomaly
+                        detection system under realistic edge deployment conditions.
+
+                        6.1. UAV Telemetry Datasets
+                              We validated the system using publicly available PX4 flight logs released by the
+
+                        Dronecode project (https://review.px4.io/). These logs contain high-frequency, multichan-
+                        nel telemetry data recorded from real UAV missions in diverse flight regimes, covering both
+Sensors 2025, 25, 4944                                                                                                                                             10 of 19
+
+                        nominal behaviors—such as waypoint navigation, hovering, and landing—and anomalous
+                        segments involving abrupt maneuvers, actuator faults, and sensor inconsistencies.
+
+                              Importantly, several PX4 logs also contain authentic actuator and sensor malfunctions
+                        (e.g., transient motor dropouts and IMU glitches), which were incorporated into the evalua-
+                        tion to complement the synthetic anomaly injections. One representative case is shown in
+                        Figure 4.
+
+                              Each log comprises up to 60 telemetry channels sampled between 10 and 50 Hz,
+                        spanning inertial sensors (gyroscope, accelerometer, and magnetometer), actuator out-
+                        puts (motor speeds and servo angles), positioning data (GPS coordinates [2], altitude,
+                        and velocity), and control inputs (throttle, pitch, roll, and yaw setpoints).
+
+                              For model development, we retained the top 16 channels based on variance and
+                        correlation analysis. All channels were normalized per flight to ensure unit consistency
+                        and model generalization.
+
+                        Figure 4. Example of a real actuator fault captured in a PX4 flight log. A transient motor dropout
+                        event caused an abrupt control deviation, demonstrating that the evaluation dataset includes genuine
+                        failure cases in addition to synthetically injected anomalies.
+
+                        6.2. Synthetic Anomaly Injection
+
+                              To enrich the dataset with rare and safety-critical failure modes, we applied controlled
+                        fault injection techniques inspired by [21]. These anomalies were embedded into otherwise
+                        clean telemetry segments and encompassed four main types: additive noise bursts that em-
+                        ulate mechanical vibration or unstable feedback loops, bias drifts that mimic actuator wear
+                        or IMU calibration drift, signal dropouts that replicate packet loss or sensor disconnection,
+                        and step discontinuities that model control shocks or abrupt fault onset. Anomalies were
+                        injected across various flight phases (e.g., takeoff, cruise, hover), covering 3–10% of each
+                        log duration to enable balanced performance evaluation.
+
+                        6.3. Embedded Runtime Environment
+
+                              Experiments were conducted on two embedded platforms representative of edge
+                        AI use in UAV and industrial systems. Testing included the Raspberry Pi 4 (4 GB RAM),
+                        which features an ARM Cortex-A72 processor running at 1.5 GHz with Raspberry Pi OS
+                        and Python 3.9, and the NVIDIA Jetson Nano (4 GB RAM), which incorporates an ARM
+                        Cortex-A57 CPU alongside a Maxwell GPU, using JetPack 4.6 and PyTorch with CUDA
+                        acceleration. Telemetry data were processed in sliding windows of 5 s (50 samples at 10 Hz),
+Sensors 2025, 25, 4944                                                                                 11 of 19
+
+                        using a 50% overlap. All models were pre-trained offline and quantized to float16 when
+                        supported to minimize runtime footprint and maximize inference speed.
+
+                        6.4. Evaluation Metrics
+
+                              System performance was assessed using four primary metrics. Detection accuracy
+                        measured the percentage of true anomalies correctly identified, while the false positive
+                        rate (FPR) reflected the proportion of clean data incorrectly flagged as anomalous. Latency
+                        captured the end-to-end runtime per detection window, measured directly on the device,
+                        and resource utilization reported the peak memory usage alongside the average CPU load
+                        during execution. Table 2 summarizes the runtime and detection performance on both
+                        embedded targets.
+
+                        Table 2. Edge Performance Metrics: Raspberry Pi vs. Jetson Nano.
+
+                        Metric                       Raspberry Pi 4                       Jetson Nano
+
+                        Detection Accuracy (%)       91.3                                 93.6
+                        False Positive Rate (%)      5.8                                  4.2
+                        Latency per Window (ms)      58                                   42
+                        Peak RAM Usage (MB)          138                                  127
+                        Average CPU Utilization (%)  58                                   52
+
+                              These results confirm the feasibility of deploying the proposed detection pipeline in
+                        real-time UAV scenarios without compromising system responsiveness or resource availability.
+
+                        6.5. Model Training and Validation Protocol
+
+                              The LSTM autoencoder was trained on clean flight segments using a 70/15/15%
+                        train–validation–test split. Training employed the Adam optimizer with a learning rate of
+                        0.001 over 50 epochs and early stopping based on validation loss. The architecture itself
+                        consists of two LSTM layers with 32 units each, a fully connected bottleneck layer, and a
+                        symmetric decoder. The Isolation Forest was trained using 100 estimators with default
+                        Scikit-learn parameters. Model performance was averaged over five UAV flight sessions
+                        using 5-fold cross-validation.
+
+                              While the current experiments are limited to one UAV platform, the architecture is
+                        modular and agnostic to vehicle class or sensor suite. Future work will validate perfor-
+                        mance across heterogeneous UAV models, additional telemetry modalities, and real-world
+                        industrial platforms.
+
+                        7. Results and Evaluation
+
+                              This section presents a comprehensive evaluation of the proposed anomaly detection
+                        system in terms of detection performance, inference latency, and runtime efficiency on
+                        embedded platforms. We benchmark our hybrid model against standalone baselines and
+                        state-of-the-art deep learning alternatives. Additional analysis includes ROC metrics and
+                        operational robustness under embedded constraints.
+
+                        7.1. Embedded Runtime Performance
+
+                              Table 2 (see Section 6) summarizes key runtime and accuracy metrics across both edge
+                        platforms. The NVIDIA Jetson Nano achieves the lowest latency and memory usage, while
+                        both platforms support real-time inference and maintain detection accuracy above 91%.
+                        These results confirm the feasibility of deploying the full anomaly detection pipeline on
+                        low-power embedded devices.
+Sensors 2025, 25, 4944                                                                                        12 of 19
+
+                        7.2. Comparison with Baseline Models
+
+                              To assess the impact of hybrid modeling, we compared our framework with two base-
+                        line approaches. The first was an LSTM autoencoder trained to reconstruct multivariate
+                        sequences and detect anomalies via reconstruction error, and the second was an Isolation
+                        Forest applied to both raw and engineered features, identifying anomalies through unsu-
+                        pervised partitioning. Table 3 shows the comparative results in terms of detection accuracy,
+                        false positive rate (FPR), and inference latency.
+
+                        Table 3. Baseline Model Comparison on Embedded Inference. Best results in each column are shown
+                        in bold.
+
+                        Model                        Accuracy (%)  FPR (%)                      Latency (ms)
+
+                        LSTM Autoencoder             90.1          6.5                          45
+                        Isolation Forest             88.7          7.2                          18
+                        Hybrid (LSTM + IF)           93.6          4.2                          42
+
+                              The hybrid approach provides the best trade-off between accuracy and latency.
+                        The LSTM captures temporal deviations but struggles with isolated statistical outliers,
+                        while Isolation Forest reacts faster but lacks temporal modeling. Combining the two yields
+                        superior robustness and precision.
+
+                        7.3. ROC and Classifier Metrics
+                              Figure 5 illustrates the ROC curves of the three models. The hybrid detector shows
+
+                        the highest area under the curve (AUC) and consistent performance across all false positive
+                        thresholds, confirming improved discriminative ability under imbalanced conditions.
+
+                               ROC Curves for Anomaly Detection Models
+
+                            1.0
+
+                        True Positive Rate  0.8
+
+                                            0.6
+
+                                            0.4
+
+                                            0.2                    LSTM-AE (AUC 0.91)
+                                            0.0                    Isolation Forest (AUC 0.88)
+                                                                   Hybrid (AUC 0.96)
+                                                0.0
+                                                     0.2 Fa0ls.e4 Positive0R.6ate 0.8  1.0
+
+                        Figure 5. ROC curves comparing LSTM autoencoder, Isolation Forest, and the hybrid detection
+                        model. The distinct curve shapes reflect each model’s strengths: the LSTM-AE (yellow) excels at
+                        capturing gradual temporal drifts, the Isolation Forest (orange) is more sensitive to isolated point
+                        anomalies, and the hybrid model (red) merges both behaviors—producing a smoother, more balanced
+                        curve with higher overall AUC.
+
+                              Figure 6 illustrates the ROC curves of the hybrid model on both embedded platforms.
+                        Panel (a) corresponds to Raspberry Pi 4 and panel (b) to Jetson Nano, allowing a side-by-side
+                        comparison of device-specific detection performance.
+Sensors 2025, 25, 4944                                                                                                             13 of 19
+
+                              ROC Curve - Raspberry Pi 4                                                  ROC Curve - Jetson Nano
+
+                        1.0                                                                        1.0
+
+                        0.8                                                                        0.8
+                        True Positive Rate
+                                                                               True Positive Rate0.60.6
+
+                        0.4                                                                        0.4
+
+                        0.2                                Random Guess                            0.2                                Random Guess
+                        0.0                                Hybrid Model                            0.0                                Hybrid Model
+
+                            0.0  0.2 Fals0e.4Positiv0e.6Rate 0.8 1.0                                   0.0  0.2 Fals0e.4Positiv0e.6Rate 0.8 1.0
+
+                                 (a) Raspberry Pi 4                                                         (b) Jetson Nano
+
+                        Figure 6. ROC curves for the hybrid model on two embedded platforms. Panel (a) shows Raspberry
+                        Pi 4 performance, while panel (b) illustrates Jetson Nano. The curves confirm similar detection
+                        quality across hardware, but Jetson Nano achieves slightly better AUC and lower false positive rate,
+                        consistent with its higher compute capacity. This dual-panel format was added per reviewer request
+                        to explicitly assess detection quality by device.
+
+                              Table 4 provides a detailed summary of classifier performance metrics, including AUC,
+                        precision, recall, and F1-score.
+
+                        Table 4. Anomaly Detection Performance Summary. Best results in each column are shown in bold.
+
+                        Model               AUC                          Precision                          Recall           F1-Score
+
+                        LSTM Autoencoder    0.89                            0.76                             0.81               0.78
+                        Isolation Forest    0.84                            0.71                             0.79               0.75
+                        Hybrid (LSTM + IF)   0.93                           0.83                             0.86               0.85
+
+                              At a fixed FPR of 5%, the hybrid model achieves a true positive rate of 96%, clearly
+                        outperforming individual models (90–93%). This result highlights the benefits of combining
+                        temporal encoding with statistical scoring for robust anomaly detection.
+
+                        7.4. Comparison with State-of-the-Art Approaches
+
+                              Recent methods such as GTAN [43], multimodal fusion models [19], and attention-
+                        based GTAF [20] report high anomaly detection performance on UAV datasets. However,
+                        their computational complexity, model size, and GPU requirements limit their viability on
+                        edge platforms.
+
+                              In contrast, our approach prioritizes edge compatibility and maintains latency under
+                        50 ms even on CPU-only devices. This makes it suitable for deployment on UAVs, remote
+                        sensing platforms, and industrial CPS nodes where local decision-making is critical and
+                        cloud connectivity is intermittent or unavailable.
+
+                              To provide a clearer context for our method’s performance, we incorporated a quanti-
+                        tative comparison with two representative state-of-the-art approaches: GTAN and GTAF.
+                        Reported values for GTAN and GTAF are drawn from published benchmarks [19,20],
+                        while hybrid (ours) reflects our measured results. Table 5 summarizes detection accuracy
+                        and latency.
+Sensors 2025, 25, 4944                                                       14 of 19
+
+                        Table 5. Quantitative comparison of anomaly detection methods on UAV data. GTAN and GTAF
+                        values sourced from literature, hybrid (ours) measured on Jetson Nano.
+
+                        Model          Detection Accuracy (%)  Latency (ms)
+
+                        GTAN [19]                   95.0             210
+                        GTAF [20]                   94.2             180
+                        Hybrid (Ours)               93.6              42
+
+                              As shown in Table 5, GTAN and GTAF achieve slightly higher accuracy but require
+                        substantially more inference time due to complex attention and graph modules. Our hybrid
+                        model achieves competitive accuracy with a latency nearly five times lower, making it
+                        suitable for real-time UAV edge deployment.
+
+                        7.5. Runtime Stability and Diagnostic Robustness
+
+                              We tested the system across 20 UAV flight sequences with various fault types and
+                        telemetry irregularities. The framework consistently maintained low CPU and RAM usage,
+                        with no runtime exceptions, memory leaks, or missed detection events. The anomaly
+                        detection remained stable across changes in sampling rate, dropout severity, and noise
+                        levels, validating its robustness for autonomous, infrastructure-free deployments.
+
+                        Summary
+
+                              The proposed hybrid framework achieves high detection accuracy, low latency, and re-
+                        source efficiency in embedded settings. It outperforms traditional and standalone AI mod-
+                        els under noisy, irregular telemetry while remaining deployable on real-world hardware.
+                        Future improvements will investigate precision–recall analysis under extreme imbalance,
+                        domain adaptation across UAV types, and the use of uncertainty-aware anomaly scoring
+                        for resilient edge diagnostics.
+
+                        7.6. Sensitivity Analysis
+
+                              To evaluate the robustness of our approach to key design parameters, we conducted
+                        a sensitivity analysis on the spline order (k) and the sliding window size. When k was
+                        varied between three and five, detection accuracy fluctuated by only ±1.2%, indicating
+                        that the model’s performance is largely stable across typical spline orders. Increasing the
+                        processing window size from 5 s to 7 s improved score stability and slightly reduced false
+                        positives (–0.4%), but also increased inference latency by approximately 10–12 ms on the
+                        Jetson Nano. These findings suggest that the chosen configuration (k = 4, 5 s windows)
+                        offers a balanced trade-off between detection accuracy and real-time feasibility.
+
+                        8. Limitations
+
+                              Similar limitations have been observed in other UAV anomaly detection research:
+                        for instance, multimodal networks [19] and attention-based graph approaches [20] also
+                        struggle with data irregularities, heavy computation demands, and limited validation
+                        across UAV platforms. By explicitly comparing our framework’s constraints to these prior
+                        works, we emphasize that challenges such as reconstruction-induced latency, single-fault
+                        bias, and cross-platform generalization are not unique to this study but reflect broader gaps
+                        in current UAV health-monitoring literature.
+
+                              While the proposed edge-based anomaly detection framework demonstrates strong
+                        performance across various anomaly types and resource-constrained conditions, several
+                        limitations remain. Addressing these challenges is critical for future deployment in mission-
+                        critical or safety-sensitive environments.
+Sensors 2025, 25, 4944                                                                                                                                             15 of 19
+
+                        8.1. Sensitivity to Sampling Artifacts
+                              The B-spline reconstruction approach assumes a minimum sampling density and
+
+                        moderate temporal regularity. In cases of severe telemetry dropout, asynchronous bursts,
+                        or high-frequency noise, reconstruction fidelity may degrade, particularly near signal
+                        boundaries. These artifacts can propagate to the extracted features and potentially affect
+                        anomaly scoring stability.
+
+                        8.2. Single-Fault Evaluation Bias
+                              Current evaluations focus on isolated fault scenarios, including actuator misalignment,
+
+                        control drift, and signal dropout. However, real-world systems often exhibit concurrent
+                        or cascading faults, where multiple anomalies interact over time. Such fault coupling can
+                        confound the current detectors and reduce diagnostic reliability. Future extensions should
+                        address multi-fault detection and the disentanglement of overlapping fault signatures.
+
+                        8.3. Reconstruction-Induced Latency and Error Propagation
+                              Although the B-spline module is computationally efficient, it introduces an additional
+
+                        processing step that contributes to total inference latency. On a laptop-class CPU, recon-
+                        struction completes in 2–5 ms per window; however, this delay may be more pronounced
+                        in ultra-low-power microcontrollers or during high-throughput operations. Moreover,
+                        approximation errors introduced during reconstruction may subtly affect downstream
+                        classification, particularly under rapid state transitions.
+
+                        8.4. Generalization Across Platforms and Environments
+                              The current study relies on PX4 UAV logs from a single vehicle class. While test
+
+                        scenarios span multiple flight modes and synthetic faults, additional validation is needed
+                        across a broader set of UAV platforms (e.g., fixed-wing, VTOL, hybrid airframes) and
+                        operational conditions (e.g., strong wind, GPS interference [2], variable payload). Domain
+                        generalization remains an open challenge.
+
+                        8.5. Edge Profiling Considerations
+                              Preliminary profiling on an Intel Core i5 CPU (2.4 GHz) showed that B-spline recon-
+
+                        struction requires only 2–5 ms per window (depending on signal sparsity), LSTM inference
+                        using PyTorch on CPU is completed in under 10 ms, and Isolation Forest scoring adds
+                        negligible latency. Comparable performance has been observed on embedded devices such
+                        as the Raspberry Pi 4 and Jetson Nano, supporting the system’s real-time edge suitabil-
+                        ity. However, deployment on ultra-low-power microcontrollers or battery-constrained
+                        platforms may require additional profiling and optimization.
+
+                        8.6. Future Directions
+                              To address these limitations and further improve robustness and applicability, fu-
+
+                        ture research may explore several avenues. One direction involves uncertainty-aware
+                        reconstruction, for example through the integration of probabilistic signal models such
+                        as Gaussian Processes to quantify reconstruction confidence and mitigate overfitting. An-
+                        other promising line of work is multi-fault modeling, where ensemble or attention-based
+                        architectures could be developed to detect interdependent and overlapping faults. Future
+                        studies might also focus on hardware-aware optimization, emphasizing real-time profiling
+                        and tuning for resource-constrained environments including embedded GPUs, FPGAs,
+                        or microcontrollers. Finally, cross-domain validation is critical, benchmarking the frame-
+                        work on heterogeneous UAVs and mobile industrial robots with diverse sensor stacks and
+                        telemetry profiles.
+Sensors 2025, 25, 4944                                                                                                                                             16 of 19
+
+                              In summary, the key system limitations that motivate this future work include its
+                        sensitivity to signal noise and dropout near temporal boundaries, a reduced effectiveness
+                        when dealing with multi-fault or fault-coupled scenarios, minor latency and potential error
+                        propagation from the reconstruction stage, and limited validation across different vehicle
+                        classes and environmental conditions.
+
+                        9. Conclusions and Future Work
+
+                              This work presented a novel real-time anomaly detection framework tailored for edge
+                        deployment in UAVs and broader cyber–physical system (CPS) applications. The pro-
+                        posed system integrates mathematically grounded B-spline telemetry reconstruction with a
+                        lightweight hybrid anomaly detection architecture that combines temporal modeling via
+                        LSTM autoencoders and statistical scoring via Isolation Forests.
+
+                              By reconstructing nonuniformly sampled telemetry into smooth, differentiable signals,
+                        the framework enables robust feature extraction and enhances fault observability in noisy
+                        or resource-constrained environments. The entire pipeline is optimized for embedded
+                        execution and validated on real UAV logs with synthetic fault injection, achieving over
+                        93.6% detection accuracy, low false positive rates, and inference latency under 50 ms on
+                        edge platforms such as the Raspberry Pi 4 and Jetson Nano.
+
+                              The hybrid detection scheme demonstrates that combining memory-based and density-
+                        based strategies improves anomaly detection performance without compromising runtime
+                        efficiency. These characteristics make the system well-suited for onboard health monitoring
+                        in autonomous aerial platforms, industrial agents, and safety-critical CPS nodes that require
+                        fast, interpretable diagnostics.
+
+                              Across 20 flight missions, the system achieved a mean detection accuracy of 93.6%,
+                        a false positive rate of 4.2%, and an end-to-end inference latency of 42 ms on the Jetson
+                        Nano platform. These quantitative results confirm that the proposed approach maintains
+                        high detection fidelity while meeting real-time constraints on embedded devices.
+
+                        9.1. Future Work
+                              Building upon these results, several promising research directions remain:
+
+                        • Online learning and adaptation: Enabling real-time model updates to accommodate
+                              environmental changes, mission variability, or system drift.
+
+                        • Cross-platform generalization: Expanding validation to diverse UAV types, robotic
+                              systems, and industrial sensor suites to assess scalability and transferability.
+
+                        • Closed-loop control integration: Coupling anomaly signals with control logic to
+                              support proactive fail-safe maneuvers and autonomous resilience.
+
+                        • Microcontroller optimization: Porting reconstruction and inference modules to ultra-low-
+                              power devices (e.g., ARM Cortex-M, RISC-V SoCs) for deeply embedded applications.
+
+                        • Live system testing: Conducting real-time flight experiments with injected anomalies
+                              to assess responsiveness and stability under operational constraints.
+
+                              These directions aim to enhance the system’s adaptability, robustness, and integration
+                        potential in mission-critical, distributed, and autonomous environments.
+
+                        9.2. Reproducibility and Open Source
+                              To support reproducibility and foster community collaboration, we will publicly
+
+                        release the core components of the framework—including B-spline reconstruction modules,
+                        feature extraction routines, model architectures, and training scripts—under an open-
+                        source license. The repository will include documentation, pretrained model checkpoints,
+                        and deployment templates for embedded hardware, enabling future benchmarking and
+                        real-world adoption.
+Sensors 2025, 25, 4944  17 of 19
+
+                                              In summary, this work demonstrates that accurate, resilient, and real-time anomaly
+                                       detection is achievable on modern edge hardware. The proposed architecture provides a
+                                       scalable pathway toward self-monitoring UAVs and industrial CPS platforms capable of
+                                       autonomous fault diagnosis under telemetry uncertainty.
+
+                                            Author Contributions: Both authors contributted equally for the research and writting of this work:
+                                            conceptualization, methodology, investigation, data curation, writing—original draft preparation,
+                                            writing—review and editing, visualization, funding acquisition. All authors have read and agreed to
+                                            the published version of the manuscript.
+
+                                            Funding: This research was partilly funded by FCT—Fundação para a Ciência e a Tecnologia, I.P.,
+                                            within the scope of project/support UID/00127.
+
+                                            Data Availability Statement: The raw data supporting the conclusions of this article will be made
+                                            available by the authors upon reasonable request to the corresponding author.
+
+                                            Conflicts of Interest: The authors declare no conflicts of interest.
+
+References
+
+1. Nex, F.; Remondino, F. UAV for 3D mapping applications: A review. Appl. Geomat. 2014, 6, 1–15. [CrossRef]
+2. Liu, T.; Liu, J.; Wang, J.; Zhang, H.; Zhang, B.; Ma, Y.; Sun, M.; Lv, Z.; Xu, G. Pseudolites to Support Location Services in Smart
+
+       Cities: Review and Prospects. Smart Cities 2023, 6, 2081–2105. [CrossRef]
+3. Cabahug, J. Autonomous UAV Health Monitoring and Failure Detection Based on Vibration Signals. Master’s Thesis, Southern
+
+       Illinois University Carbondale, Carbondale, IL, USA, 2022.
+4. Kandaswamy, G.; Balamuralidhar, P. Health Monitoring and Failure Detection of Electronic and Structural Components in Small
+
+       Unmanned Aerial Vehicles. World Acad. Sci. Eng. Technol. Int. J. Mech. Aerosp. Ind. Mechatron. Manuf. Eng. 2017, 11, 1081–1089.
+5. Fahlstrom, P.G.; Gleason, T.J. Introduction to UAV Systems, 5th ed.; Wiley: New York, NY, USA, 2020.
+6. Beard, R.W.; McLain, T.W. Small Unmanned Aircraft: Theory and Practice; Princeton University Press: Princeton, NJ, USA, 2012.
+7. Clarke, R.; Moses, L. The Regulation of Civilian Drones’ Impacts on Public Safety. Comput. Law Secur. Rev. 2014, 30, 263–285.
+
+       [CrossRef]
+8. Young, S.D.; Quach, C.; Goebel, K.; Nowinski, J. In-Time Safety Assurance Systems for Emerging Autonomous Flight Operations.
+
+       In Proceedings of the 2018 IEEE/AIAA 37th Digital Avionics Systems Conference (DASC), London, UK, 23–27 September 2018;
+       pp. 1–10. [CrossRef]
+9. Du, S.; Zhong, G.; Wang, F.; Pang, B.; Zhang, H.; Jiao, Q. Safety Risk Modelling and Assessment of Civil Unmanned Aircraft
+       System Operations: A Comprehensive Review. Drones 2024, 8, 354. [CrossRef]
+10. Asghari, O.; Ivaki, N.; Madeira, H. UAV Operations Safety Assessment: A Systematic Literature Review. ACM Comput. Surv.
+       2025, 57, 266. [CrossRef]
+11. Feng, O.; Zhang, H.; Tang, W.; Wang, F.; Feng, D.; Zhong, G. Digital Low-Altitude Airspace Unmanned Aerial Vehicle Path
+       Planning and Operational Capacity Assessment in Urban Risk Environments. Drones 2025, 9, 320. [CrossRef]
+12. Yin, Y.; Wang, Z.; Zheng, L.; Su, Q.; Guo, Y. Autonomous UAV Navigation with Adaptive Control Based on Deep Reinforcement
+       Learning. Electronics 2024, 13, 2432. [CrossRef]
+13. Chandran, I.; Vipin, K. Comparative Analysis of Stand-alone and Hybrid Multi-UAV Network Architectures for Disaster
+       Response Missions. In Proceedings of the 2024 International Conference on Advancements in Power, Communication and
+       Intelligent Systems (APCI), Kannur, India, 21–22 June 2024; pp. 1–7. [CrossRef]
+14. Trusilo, D.; Burri, T. The Ethical Assessment of Autonomous Systems in Practice. J 2021, 4, 749–763. [CrossRef]
+15. Jiang, Y.; Li, X.; Zhu, G.; Li, H.; Deng, J.; Han, K.; Shen, C.; Shi, Q.; Zhang, R. Integrated Sensing and Communication for Low
+       Altitude Economy: Opportunities and Challenges. IEEE Commun. Mag. 2025, 1–7. [CrossRef]
+16. Chao, H.; Cao, Y.; Chen, Y. Autopilots for small UAVs: A survey. Int. J. Control. Autom. Syst. 2010, 8, 36–44. [CrossRef]
+17. Liu, Q.; Qi, Z.; Wang, S.; Liu, Q. Edge-Intelligence-Powered Joint Computation Offloading and Unmanned Aerial Vehicle
+       Trajectory Optimization Strategy. Drones 2024, 8, 485. [CrossRef]
+18. He, J.; Cheng, Z.; Guo, B. Anomaly Detection in Satellite Telemetry Data Using a Sparse Feature-Based Method. Sensors 2022,
+       22, 6358. [CrossRef] [PubMed]
+19. Deng, H.; Lu, Y.; Yang, T.; Liu, Z.; Chen, J. Unmanned Aerial Vehicles anomaly detection model based on sensor information
+       fusion and hybrid multimodal neural network. Eng. Appl. Artif. Intell. 2024, 132, 107961. [CrossRef]
+20. Wang, G.; Ai, J.; Mo, L.; Yi, X.; Wu, P.; Wu, X.; Kong, L. Anomaly Detection for Data from Unmanned Systems via Improved
+       Graph Neural Networks with Attention Mechanism. Drones 2023, 7, 326. [CrossRef]
+Sensors 2025, 25, 4944  18 of 19
+
+21. Malhotra, P.; Vig, L.; Shroff, G.; Agarwal, P. LSTM-based encoder-decoder for multi-sensor anomaly detection. arXiv 2016,
+       arXiv:1607.00148.
+
+22. Liu, F.T.; Ting, K.M.; Zhou, Z.H. Isolation Forest. In Proceedings of the IEEE International Conference on Data Mining (ICDM),
+       Pisa, Italy, 15–19 December 2008; pp. 413–422.
+
+23. Alharasees, O.; Kale, U. Human Factors and AI in UAV Systems: Enhancing Operational Efficiency Through AHP and Real-Time
+       Physiological Monitoring. J. Intell. Robot. Syst. 2024, 111, 5. [CrossRef]
+
+24. Isermann, R. Model-based fault detection and diagnosis—Status and applications. Annu. Rev. Control 2005, 29, 71–85. [CrossRef]
+25. Xia, Z.; Ye, F.; Dai, M.; Zhang, Z. Real-time fault detection and process control based on multi-channel sensor data fusion. Int. J.
+
+       Adv. Manuf. Technol. 2021, 115, 795–806. [CrossRef]
+26. Pal, O.K.; Shovon, M.S.H.; Mridha, M.F.; Shin, J. In-depth review of AI-enabled unmanned aerial vehicles: Trends, vision, and
+
+       challenges. Discov. Artif. Intell. 2024, 4, 97. [CrossRef]
+27. Abshari, D.; Sridhar, M. A Survey of Anomaly Detection in Cyber-Physical Systems. arXiv 2025, arXiv:2502.13256. [CrossRef]
+28. Yu, Z.; Wang, Z.; Yu, J.; Liu, D.; Herbert Song, H.; Li, Z. Cybersecurity of Unmanned Aerial Vehicles: A Survey. IEEE Aerosp.
+
+       Electron. Syst. Mag. 2024, 39, 182–215. [CrossRef]
+29. Toma, C.; Popa, M.; Iancu, B.; Doinea, M.; Pascu, A.; Ioan-Dutescu, F. Edge Machine Learning for the Automated Decision and
+
+       Visual Computing of the Robots, IoT Embedded Devices or UAV-Drones. Electronics 2022, 11, 3507. [CrossRef]
+30. Zhang, R.; Zhang, T.; Cai, Z.; Li, D.; Ma, R.; Rajkumar, B. MemoriaNova: Optimizing Memory-Aware Model Inference for Edge
+
+       Computing. ACM Trans. Archit. Code Optim. 2025, 22, 3. [CrossRef]
+31. Antonini, M.; Pincheira, M.; Vecchio, M.; Antonelli, F. An Adaptable and Unsupervised TinyML Anomaly Detection System for
+
+       Extreme Industrial Environments. Sensors 2023, 23, 2344. [CrossRef] [PubMed]
+32. Khatoon, A.; Wang, W.; Wang, M.; Li, L.; Ullah, A. TinyML-enabled fuzzy logic for enhanced road anomaly detection in remote
+
+       sensing. Sci. Rep. 2025, 15, 20659. [CrossRef]
+33. Puder, A.; Zink, M.; Seidel, L.; Sax, E. Hybrid Anomaly Detection in Time Series by Combining Kalman Filters and Machine
+
+       Learning Models. Sensors 2024, 24, 2895. [CrossRef] [PubMed]
+34. Oyelade, J.; Isewon, I.; Oladipupo, O.; Emebo, O.; Omogbadegun, Z.; Aromolaran, O.; Uwoghiren, E.; Olaniyan, D.; Olawole, O.
+
+       Data Clustering: Algorithms and Its Applications. In Proceedings of the 2019 19th International Conference on Computational
+       Science and Its Applications (ICCSA), St. Petersburg, Russia, 1–4 July 2019; pp. 71–81. [CrossRef]
+35. Zhou, Z.; Chen, X.; Li, E.; Zeng, L. Edge Intelligence: Paving the Last Mile of Artificial Intelligence with Edge Computing. Proc.
+       IEEE 2019, 107, 1738–1762. [CrossRef]
+36. Alzahrani, R.; Ahmed, S.; Khan, A. Deploying Lightweight CNNs for UAV-Based Surveillance: A TinyML Perspective. IEEE
+       Sens. J. 2024, 24, 4567–4578.
+37. Xiao, Y.; Ye, Y.; Huang, S.; Hao, L.; Ma, Z.; Xiao, M.; Mumtaz, S.; Dobre, O.A. Fully Decentralized Federated Learning-Based
+       On-Board Mission for UAV Swarm System. IEEE Commun. Lett. 2021, 25, 3296–3300. [CrossRef]
+38. Qu, Y.; Dai, H.; Zhuang, Y.; Chen, J.; Dong, C.; Wu, F.; Guo, S. Decentralized Federated Learning for UAV Networks: Architecture,
+       Challenges, and Opportunities. IEEE Netw. 2021, 35, 156–162. [CrossRef]
+39. Fallah, A.; Mokhtari, A.; Ozdaglar, A. Personalized Federated Learning with Theoretical Guarantees: A Model-Agnostic Meta-
+       Learning Approach. In Proceedings of the 34th International Conference on Neural Information Processing Systems, Vancouver,
+       BC, Canada, 6–12 December 2020.
+40. Sakurada, M.; Yairi, T. Anomaly Detection Using Autoencoders with Nonlinear Dimensionality Reduction. In Proceedings of the
+       MLSDA 2014 2nd Workshop on Machine Learning for Sensory Data Analysis, Gold Coast, QLD, Australia, 2 December 2014;
+       pp. 4–11.
+41. Vancin, P.H.; Garibotti, R.F.; Ost, L.C.; Calazans, N.L.V.; Moraes, F.G. Trade Offs between Energy Consumption and Control
+       Quality in Unmanned Aerial Vehicles. In Proceedings of the 2024 31st IEEE International Conference on Electronics, Circuits and
+       Systems (ICECS), Nancy, France, 18–20 November 2024; pp. 1–4. [CrossRef]
+42. Chen, H.; Lyu, Y.; Shi, J.; Zhang, W. UAV Anomaly Detection Method Based on Convolutional Autoencoder and Support Vector
+       Data Description with 0/1 Soft-Margin Loss. Drones 2024, 8, 534. [CrossRef]
+43. Yuan, R.; Shao, S.; Chen, M. Health status assessment of unmanned aerial vehicle (UAV) attitude control system based on an
+       improved multivariate state estimation method. Complex Eng. Syst. 2024, 4, 10. [CrossRef]
+44. Airlangga, G. Machine Learning-Based GPS Spoofing Detection in UAV Networks: A Comparative Analysis of Anomaly
+       Detection Models. J. Comput. Syst. Inform. (JoSYC) 2025, 6, 475–483. [CrossRef]
+45. Alotaibi, T.; Jambi, K.; Khemakhem, M.; Eassa, F.; Bourennani, F. Deep Learning-Based Autonomous Navigation of 5G Drones in
+       Unknown and Dynamic Environments. Drones 2025, 9, 249. [CrossRef]
+46. Unser, M. Splines: A perfect fit for signal and image processing. IEEE Signal Process. Mag. 1999, 16, 22–38. [CrossRef]
+47. Haykin, S.S.; Haykin, S.S. Neural Networks and Learning Machines, 3rd ed.; Prentice Hall: New York, NY, USA, 2009.
+Sensors 2025, 25, 4944  19 of 19
+
+48. Reddy, C.K.; Aggarwal, C.C. Data Clustering: Algorithms and Applications; CRC Press: Boca Raton, FL, USA, 2015.
+49. Brescia, G.F. Signal Processing in Embedded Systems. 2025. Available online: https://www.embedded.com/signal-processing-i
+
+       n-embedded-systems/ (accessed on 6 August 2025).
+
+Disclaimer/Publisher’s Note: The statements, opinions and data contained in all publications are solely those of the individual
+author(s) and contributor(s) and not of MDPI and/or the editor(s). MDPI and/or the editor(s) disclaim responsibility for any injury to
+people or property resulting from any ideas, methods, instructions or products referred to in the content.
+

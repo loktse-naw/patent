@@ -1,0 +1,21 @@
+1. 直接预览（VS Code 等支持 Mermaid 的编辑器）：
+  打开 .mmd 文件即可实时预览和编辑
+
+  2. 重新渲染：
+  cd diagrams
+  mmdc -i 图1_方法流程图.mmd -o 图1_方法流程图.png -s 2
+
+  3. 渲染为高分辨率 PNG（适合专利附图）：
+  mmdc -i 图1_方法流程图.mmd -o 图1_方法流程图_hd.png -s 3 -b white
+  参数说明：-s 控制缩放倍率（默认1，2=2x），-b white 使用白色背景
+
+  4. 转换为 SVG（矢量格式，推荐专利附图使用）：
+  mmdc -i 图1_方法流程图.mmd -o 图1_方法流程图.svg -b white
+
+  5. 批量重新渲染全部：
+  cd diagrams
+  for f in *.mmd; do
+    mmdc -i "$f" -o "${f%.mmd}.svg" -b white
+  done
+
+  建议使用 SVG 矢量格式作为专利附图，可无损缩放。若需嵌入 Word 文档，PNG 格式（-s 3 高倍率）更兼容。

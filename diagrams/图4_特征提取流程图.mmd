@@ -1,0 +1,40 @@
+flowchart LR
+    subgraph RawData["原始数据"]
+        RD1["非均匀采样遥测<br/>（含抖动/丢包/异步）"]
+    end
+
+    RawData --> BSP
+
+    subgraph BSP["B样条信号重构"]
+        B1["紧支撑B样条基函数 k=3/4"]
+        B2["Riesz基理论 数值稳定L2R重构"]
+        B3["输出连续可微信号<br/>支持一阶/二阶导数"]
+    end
+
+    BSP --> Window
+
+    subgraph Window["滑动时间窗口划分"]
+        W1["窗口1: t0t5"] --> W2["窗口2: t1t6 50%重叠"]
+        W2 --> W3["窗口3: t2t7"]
+        W3 --> W4["窗口N: ..."]
+    end
+
+    Window --> Feature
+
+    subgraph Feature["时空特征提取"]
+        direction TB
+        F1["MIC参数关联选择 s=0.6"] --> F2["1D CNN 局部空间特征"]
+        F2 --> F3["BiLSTM 双向时序特征"]
+        F3 --> F4["Attention 关键特征加权"]
+        F4 --> F5["Savitzky-Golay 残差平滑 l=3"]
+    end
+
+    Feature --> Output10
+
+    subgraph Output10["10类时空行为特征"]
+        O1["最小距离"] --- O2["接近趋势"]
+        O3["轨迹偏离"] --- O4["轨迹曲率"]
+        O5["姿态稳定"] --- O6["速度变化"]
+        O7["风险停留"] --- O8["环境扰动"]
+        O9["通信退化"] --- O10["设备健康"]
+    end

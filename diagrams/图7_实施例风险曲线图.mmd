@@ -1,0 +1,36 @@
+flowchart TB
+    subgraph Timeline["实施例一事件时间线"]
+        direction LR
+        T0["t=0s<br/>开始巡检<br/>距离25m R=1.2"]
+        T1["t=15s<br/>距离14m R=3.0<br/>接近速度1.5m/s"]
+        T2["t=25s<br/>距离8m R=5.2<br/>接近速度2m/s"]
+        T3["t=30s<br/>距离7m R=6.8<br/>横滚波动8度"]
+        T4["t=32s<br/>触发悬停指令<br/>距离6m R=7.8"]
+        T5["t=35s<br/>执行避让<br/>距离8m R=7.2"]
+    end
+
+    T0 --> T1 --> T2 --> T3 --> T4 --> T5
+
+    subgraph RiskLevel2["风险等级演变"]
+        direction LR
+        RL1["一级风险"] --> RL2["二级风险"]
+        RL2 --> RL3["三级风险"]
+        RL3 --> RL4["四级风险"]
+        RL4 --> RL5["处置恢复"]
+    end
+
+    subgraph Action["管控动作"]
+        A0["正常记录"] --> A1["推送关注提示<br/>提高采样率"]
+        A1 --> A2["声光告警<br/>限速50%"]
+        A2 --> A3["自动悬停<br/>避让航线"]
+        A3 --> A4["持续监控"]
+    end
+
+    subgraph Metrics["关键性能指标"]
+        M1["总端到端推理延迟 42ms"]
+        M2["峰值内存占用 135MB"]
+        M3["LSTM-AE推理 28ms"]
+        M4["孤立森林推理 4ms"]
+        M5["B样条重构 3ms"]
+        M6["规则引擎筛查 3ms"]
+    end

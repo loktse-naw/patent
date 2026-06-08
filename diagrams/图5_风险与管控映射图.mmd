@@ -1,0 +1,30 @@
+flowchart TB
+    subgraph RiskLevel["五级风险等级"]
+        L1["一级风险<br/>安全/低风险"]
+        L2["二级风险<br/>关注风险"]
+        L3["三级风险<br/>警告风险"]
+        L4["四级风险<br/>严重风险"]
+        L5["五级风险<br/>紧急风险"]
+    end
+
+    L1 --> A1["继续执行任务<br/>1Hz正常记录"]
+    L2 --> A2["推送关注提示<br/>采样频率提升至5Hz<br/>启动连续监测"]
+    L3 --> A3["声光告警<br/>限速至50%<br/>安全距离扩展至1.5x<br/>10s操作员确认窗口"]
+    L4 --> A4["自动悬停/避让<br/>强制干预请求<br/>超时未接管升级"]
+    L5 --> A5["紧急返航/任务中止<br/>最高优先级告警<br/>人工接管/自动着陆"]
+
+    subgraph OODA["OODA闭环反馈"]
+        direction LR
+        O["Observe 观察"] --> Or["Orient 判断"]
+        Or --> D["Decide 决策"]
+        D --> Ac["Act 行动"]
+        Ac -.->|行为反馈| O
+    end
+
+    A1 --> RESULT
+    A2 --> RESULT
+    A3 --> RESULT
+    A4 --> RESULT
+    A5 --> RESULT
+
+    RESULT["执行结果记录 上报云端"] -->|态势变化| RiskLevel

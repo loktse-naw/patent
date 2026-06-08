@@ -1,0 +1,29 @@
+flowchart TB
+    Input["输入：多维时空特征 + 安全行为状态"] --> Stage1
+
+    subgraph Stage1["第一阶段：规则引擎快速筛查"]
+        R1["最小安全距离阈值规则"]
+        R2["禁飞区边界规则"]
+        R3["限高区/限低区规则"]
+        R4["电量最低阈值规则"]
+        R5["通信中断超时规则"]
+    end
+
+    Stage1 -->|触发硬性规则| DirectRisk["直接输出风险等级"]
+    Stage1 -->|未触发硬性规则| Stage2
+
+    subgraph Stage2["第二阶段：混合学习模型精细化判定"]
+        subgraph LSTM_AE["LSTM Autoencoder"]
+            Enc["Encoder<br/>两层32单元LSTM"] --> Bottleneck["Bottleneck"]
+            Bottleneck --> Dec["Decoder<br/>对称解码"]
+        end
+        subgraph IF["Isolation Forest"]
+            IF_Tree["100棵估计器<br/>递归随机划分"]
+        end
+        LSTM_AE -->|重构误差| Fusion["加权融合<br/>LSTM-AE 0.65, IF 0.35"]
+        IF -->|异常分数| Fusion
+    end
+
+    DirectRisk --> RiskOut["输出：五级风险等级"]
+    Fusion --> RiskCalc["六维加权风险评分<br/>R = w1Rs + w2Rt + w3Re<br/>+ w4Rc + w5Rd + w6Rm"]
+    RiskCalc --> RiskOut

@@ -1,0 +1,22 @@
+{
+  "frame_id": "uav_000125",
+  "timestamp": "2026-05-12T10:30:15.230",
+  "image_width": 1920,
+  "image_height": 1080,
+  "detections": [
+    {
+      "class_id": 0,
+      "class_name": "insulator",
+      "confidence": 0.92,
+      "bbox_xyxy": [812, 336, 1045, 521],
+      "bbox_xywhn": [0.484, 0.397, 0.121, 0.171]
+    },
+    {
+      "class_id": 2,
+      "class_name": "conductor",
+      "confidence": 0.87,
+      "bbox_xyxy": [156, 420, 1810, 462],
+      "bbox_xywhn": [0.512, 0.408, 0.861, 0.039]
+    }
+  ]
+}

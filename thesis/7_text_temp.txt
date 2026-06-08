@@ -1,0 +1,910 @@
+                                                                         Advanced Engineering Informatics 60 (2024) 102440
+
+                                                                        Contents lists available at ScienceDirect
+
+                                 Advanced Engineering Informatics
+
+                                                                journal homepage: www.elsevier.com/locate/aei
+
+Full length article
+
+Spatio-temporal correlation-based multiple regression for anomaly
+detection and recovery of unmanned aerial vehicle flight data
+
+Lei Yang a, Shaobo Li a,b,*, Caichao Zhu a,c, Ansi Zhang a,b, Zihao Liao b
+
+a School of Mechanical Engineering, Guizhou University, Guiyang 550025, China
+b State Key Laboratory of Public Big Data, Guizhou University, Guiyang 550025, China
+c State Key Laboratory of Mechanical Transmission, Chongqing University, Chongqing 400044, China
+
+ARTICLE INFO                               ABSTRACT
+
+Keywords:                                  Anomaly detection for flight data is crucial in maintaining the safety and stability of unmanned aerial vehicles
+Unmanned aerial vehicle (UAV)              (UAVs), making it a topic of significant research and attention. However, existing anomaly detection methods
+Anomaly detection                          often ignore the random noise of UAV flight data and lack effective parameter selection, resulting in inadequate
+Data recovery                              anomaly detection performance. Furthermore, current methods generally face the problem of insufficient feature
+Spatio-temporal correlation based on one-  extraction capability. In this paper, a spatio-temporal correlation based on one-dimensional convolutional neural
+dimensional convolutional neural uetwork   network (1D CNN), bidirectional long short-term memory (BiLSTM), and attention mechanism (AM) hybrid
+Bidirectional long short-term memory       neural network with residual filtering (STC-1D CBiAM-RF) data-driven multiple regression framework is pro­
+Attention mechanism hybrid neural network  posed for anomaly detection and recovery of UAV flight data. First, a correlation analysis method is used for
+with residual filtering (STC-1D CBiAM-RF)  parameter selection to reduce the dependence on expert knowledge. Second, a multiple regression model fusing
+                                           attention mechanism is designed. It utilizes 1D CNN-BiLSTM as a feature extractor, guided by the attention
+                                           mechanism, to enhance the learning of crucial information from UAV flight data. Then, to effectively mitigate the
+                                           impact of random noise, a residual filtering method is introduced to smooth the residuals, thereby improving
+                                           anomaly detection performance. Finally, anomaly detection is achieved by comparing the square of the
+                                           smoothed residuals with the statistical threshold, and data recovery is achieved by replacing the anomalous data
+                                           with the predicted data. The effectiveness of the proposed method is verified through a series of experiments
+                                           using real UAV flight data injected with different anomaly types.
+
+1. Introduction                                                                    Anomaly detection identifies abnormal behavior or patterns within
+                                                                               data [5]. Over the past few years, scholars have conducted many studies
+    The advancement of unmanned aerial vehicle (UAV) technology has            on UAV flight data anomaly detection, which can be summarized into
+facilitated the application of UAVs in various fields, including traffic [1],  knowledge-based, model-based, and data-driven methods [6,7]. The
+agriculture [2], and healthcare [3]. UAVs have become increasingly             knowledge-based methods define and model the characteristics and at­
+significant in modern society by enhancing work efficiency, reducing           tributes of normal flight data by UAV domain knowledge and expert
+labor costs, and ensuring the safety of individuals in specific scenarios.     experience to detect abnormal data that deviates from normal flight
+However, the lack of real-time observation and the limited ability for         behavior. For example, Qi et al. [8] proposed an anomaly detection
+rapid decision-making by pilots, coupled with the size and weight lim­         method based on an adaptive threshold neural network to detect
+itations of UAVs, increase the potential risks associated with their use       anomalous flight data. Bu et al. [9] combined particle filter (PF) esti­
+[4]. Therefore, the safety and reliability of UAVs have become a sig­          mated state residuals and fuzzy inference system (FIS) decision making
+nificant concern. Flight data is an important indicator reflecting the         system to detect anomalies in UAV sensor data. While knowledge-based
+performance of UAVs in stability, maneuverability, and flight efficiency.      approaches can leverage domain knowledge and expert experience to
+Hence, studying flight data anomaly detection and recovery is an               provide a high interpretability, they are constrained by the expertise and
+effective way to ensure the safety of UAV flights and improve the value        knowledge level, making them difficult to adapt to changes in data and
+and benefits of UAV applications.                                              limiting their accuracy [8,9]. The model-based methods achieve
+
+  * Corresponding author at: State Key Laboratory of Public Big Data, Guizhou University, Guiyang 550025, China.
+     E-mail address: lishaobo@gzu.edu.cn (S. Li).
+
+https://doi.org/10.1016/j.aei.2024.102440
+Received 19 April 2023; Received in revised form 18 January 2024; Accepted 21 February 2024
+Available online 3 March 2024
+1474-0346/© 2024 The Author(s). Published by Elsevier Ltd. This is an open access article under the CC BY-NC license (http://creativecommons.org/licenses/by-
+nc/4.0/).
+L. Yang et al.                                                                                                                       Advanced Engineering Informatics 60 (2024) 102440
+
+anomaly detection by modeling the physical models of UAVs and sub­                and environment. However, most existing research studies ignore this
+sequently analyzing the residuals between the estimated and actual                aspect.
+values. For example, Abbaspour et al. [10] used extended Kalman
+filtering (EKF) to update the weight parameters of the neural network to              Motivated by the challenges and practical needs mentioned above,
+detect anomalies in UAV flight data. Lo´pez et al. [11] designed a para­          this paper proposes a spatio-temporal correlation based on one-
+metric linear parameter variation (LPV) system to detect and isolate              dimensional convolutional neural network (1D CNN), bidirectional
+anomalies in UAV flight data. Although model-based approaches can be              long short-term memory network (BiLSTM), and attention mechanism
+optimized and adapted for UAV-specific domains and data types to                  (AM) hybrid neural network with residual filtering (STC-1DCBiAM-RF)
+detect multiple anomaly patterns, building accurate physical models of            data-driven framework for anomaly detection and recovery of UAV
+UAVs in practice is very difficult [10,11].                                       flight data. First, a correlation analysis method based on maximal in­
+                                                                                  formation coefficient (MIC) is performed to select a subset of parameters
+    In recent years, with the development of big data and deep learning           with correlation before model training, overcoming the limitations of
+technologies [12,13], data-driven anomaly detection methods for UAV               PCC and reducing the dependence of parameter selection on expert
+flight data have been widely promoted and studied. The approaches aim             knowledge. Second, the spatio-temporal features of UAV flight data are
+to identify and detect data points that differ from the normal data dis­          fully extracted through the designed 1D CNN-BiLSTM-Attention model.
+tribution by analyzing the statistical characteristics and distribution of        Finally, the anomaly detection performance is further improved by
+UAV flight data. Unlike knowledge- or model-based methods, data-                  smoothing the residuals through the Savitzky-Golay filter to overcome
+driven approaches do not rely on prior knowledge or establishing                  the effect of random noise. Specially, the main contributions of this
+physical models. Instead, they learn patterns, relationships, and regu­           paper compared to previous work are summarized as follows:
+larities from sufficient UAV flight data to detect anomalies. For example,
+Alos et al. [14] used principal component analysis (PCA), Pearson cor­            1) A multiple regression model, 1D CNN-BiLSTM-Attention, fused with
+relation coefficient (PCC), Y-intercept, and linear regression slope to               attention mechanism is developed. It is centered on BiLSTM-1D CNN
+detect abnormal UAV flight data. Bronz et al. [15] and Yong et al. [16]               as a feature extractor, guided by the attention mechanism to enhance
+used support vector machine (SVM) and kernel principal component                      the learning of crucial information and achieve multi-level feature
+analysis (KPCA), respectively, to reduce the dimensionality of the                    extraction from UAV flight data.
+feature space and improve the anomaly detection accuracy of UAV flight
+data. You et al. [17] proposed an anomaly detection method for UAV                2) An STC-1D CBiAM-RF framework for UAV flight data anomaly
+sensor data based on Temporal Convolution Network (TCN) model                         detection and data recovery is proposed. It integrates correlation
+transferring to detect anomalies in the target domain with few samples.               analysis, residual filtering, anomaly detection, and data recovery,
+Wang et al. [18] designed a long short-term memory (LSTM) model to                    providing a more comprehensive solution to practical problems in
+implement anomaly detection by comparing predicted values with un­                    this field.
+certainty intervals. Wang et al. [6] proposed a data-driven approach
+based on LSTM with residual filtering (LSTM-RF) and verified the                  3) Using real high-dimensional UAV flight data injected with different
+method’s effectiveness on simulation and real flight data. Pan et al. [19]            anomaly types as the object, the effectiveness of STC-1D CBiAM-RF is
+conducted anomaly detection of UAV flight data based on active                        validated through detailed evaluations and comparisons with base­
+learning and an improved semi-supervised SVM method. Zhong et al. [7]                 line, ablation, and additional experiments.
+achieved anomaly detection of UAV flight data using artificial neural
+network correlation analysis (ANNCA) method and LSTM regression                       The rest of this paper is organized as follows. Section 2 describes the
+model.                                                                            fundamental theory of this work. Section 3 presents a detailed descrip­
+                                                                                  tion of the proposed methodology framework in this paper. Section 4
+    Although existing data-driven methods have achieved significant               gives the experimental results and analysis. Section 5 summarizes this
+results in anomaly detection of UAV flight data, there are still some             work and points out the future direction.
+challenges that need to be addressed. First, due to the spatio-temporal
+correlation of many UAV flight parameters, however, most current                  2. Fundamental theory
+data-driven methods ignore or still rely on expert knowledge for
+parameter selection [6,15–18]. Although PCC can be used to select                 2.1. Maximal information coefficient
+correlated parameters, it only reflects linear correlation and does not
+accurately capture the nonlinear relationship between flight data pa­                 The maximal information coefficient (MIC) was first proposed by
+rameters [14]. This may result in the loss of key nonlinear parameters            Reshef et al. in 2011 [21], which measures the relationship between two
+that have a positive impact on model performance during the parameter             variables through information theory. It can assess both linear and
+selection process. Therefore, in this case, it is essential to fully consider     nonlinear relationships between variables. Given two variables M =
+and utilize these key nonlinear parameters. Although all flight param­            {m1, m2, ⋯, mε} and M′ = {m′1, m′2, ⋯, m′ε}, where ε is the sample length.
+eters can be used as input, redundant and uncorrelated parameters may             The maximal mutual information is defined as follows:
+not positively impact the model’s performance [20]. Second, usually,
+the flight data collected by UAVs during actual flights can be affected by        MI(M,    M′)  =  ∑∑                 M′)log2   p(M, M′)       (1)
+sensor errors, external environmental interference, and human errors,                                       p(M,               p(M)p(M′)
+resulting in random noise in the collected flight data. However, methods
+like PCA, SVM, KPCA, and LSTM may not be effective in detecting                                    m∈Mm′∈M′
+anomalies because they do not take into account the random noise
+[14–16,18]. Therefore, achieving high-precision anomaly detection of              where p(M, M′) represents the joint probability density of M and M′. p(M)
+UAV flight data with random noise is still one of the major challenges in
+current research. In addition, most methods consider the temporal                 and p(M′) are the boundary probability densities of M and M′, respec­
+characteristics of UAV flight data and commonly employ LSTM for
+modeling flight data [6,18]. However, due to LSTM’s primary focus on              tively.
+extracting temporal features, it may fail to adequately capture complex
+features and patterns in flight data. This is because local features of UAV       ({mS1u,pmp′1o}s,e{tmhe2r,emi′2s}a,  set  of ordered   pairs  of variables, denoted by Mos =
+flight data are also worthy of attention in addition to time series fea­                                              ⋯,   {mε, m′ε}),  and    a two-dimensional coordinate
+tures, as they can provide detailed information about the flight status
+                                                                                  system with an x- and y-axis is divided into a grid, denoted by G. The
+
+                                                                                  maximal information MI(M, M′) calculated according to the different
+
+                                                                                  partitioning methods is used to divide the grid G, which is defined as
+
+                                                                                  follows:
+
+                                                                                  MI′(Mos, x, y) = maxMI(Mos|G)                                (2)
+
+                                                                               2
+L. Yang et al.                                                                                                                                          Advanced Engineering Informatics 60 (2024) 102440
+
+where Mos|G represents the probability distribution and is derived from                                            ħℓ  =   (  wℓ ħℓ−  1  +  bℓ )                                         (8)
+the sample frequency of Mos in the grid distribution. Since MIC is not                                                    g
+estimated directly from MI, it is obtained based on the transformation in
+the feature matrix. The feature matrix is defined as follows:                                                      where ωl , bl , and g(•) are the weights, bias, and nonlinear activation
+                                                                                                                   function of the fully connected layer, respectively.
+
+MI (Mos )x,y  =   MI′(Mos, x, y)                                   (3)                                             2.3. Bidirectional long short-term memory
+                  logmin{x, y}
+
+where logmin{x,y} is the element of the normalized characteristic ma­                                                  Long short-term memory (LSTM), a recurrent neural network (RNN)
+                                                                                                                   variant, can overcome the gradient explosion and gradient disappear­
+trix. Therefore, MIC can be defined as follows:                                                                    ance problems of RNN in deep network structure [24]. The LSTM
+                                                                                                                   network consists of a memory cell, a forget gate, an input gate, and an
+                  {                           }                                                                    output gate (as shown in Fig. 2). The forget gate improves computational
+                                                                                                                   efficiency and reduces complexity by determining what information
+MIC(Mos) = max                  MI (Mos )x,y                       (4)                                             should be discarded or ignored. The input gate is a selective recording of
+                                                                                                                   new information into the internal state. The output gate saves the cur­
+                       xy<B(ε)                                                                                     rent information to the next hidden unit, providing more valuable in­
+                                                                                                                   formation during the model learning process. The memory cell
+where B(ε) is the maximal number of cells in the grid G and MIC ∈ [0,1].                                           influences decision and transmission in the information flow, selecting
+In general, if the value of MIC is greater than the given correlation                                              and transmitting information to the next layer. The calculation formulas
+determination threshold ϑ, the variables M and M’ are considered to be                                             for each gate and the memory cell are shown in Eqs. (9)-(14).
+correlated.
+
+2.2. One-dimensional convolutional neural network
+
+One-dimensional convolutional neural network (1D CNN) is a deep
+
+learning model and has been widely used in anomaly detection and fault                                             it = σ(Uiht− 1 + Wixt + bi)                                            (9)
+                                                                                                                                                                                         (10)
+diagnosis [22]. The 1D CNN utilizes parameter sharing and translation                                                     (                          )
+
+invariance to effectively extract local information from time-series data                                          ft = σ Uf ht− 1 + Wf xt + bf
+
+while reducing the number of parameters in the network. The structure
+
+diagram of 1D CNN is shown in Fig. 1, which consists of convolution,                                               ot = Woht− 1 + Uoxt + bo                                              (11)
+                                                                                                                   C̃t = tanh(Ucxt + Wcht− 1 + bc)                                       (12)
+pooling, and fully connected layers [23].                                                                          Ct = ft ⊙ Ct− 1 + it ⊙ C̃t                                            (13)
+
+The convolution layer constitutes a fundamental element of the 1D
+
+CNN, tasked with extracting local features from input data. The
+
+convolution operation can be expressed as follows:
+
+         (∑                             )
+
+ħjℓ = f           ħℓi − 1 • kiℓj + bjℓ                             (5)                                             ht = ot ⊙ tanh(Ct)                                                    (14)
+
+            i∈Fj
+
+where ℏjl is the jth element of the input feature Fj in layer l . k, b, and f(•)                                   where Ui and Wi, Uf and Uf , Uo and Uo, and Uc and Uc are the weights of
+are the convolution kernel, bias, and nonlinear activation function of the
+convolution layer, respectively. A commonly used activation function is                                            the input gate, forget gate, output gate, and memory cell, respectively.
+ReLU, which is defined as follows:                                                                                 The sigmoid activation and hyperbolic tangent functions are denoted by
+                                                                                                                   σ and tanh, respectively, and ⊙ denotes the dot product. bi, bf , bo, and bc
+ReLU(ħ) = max(0, ħ)                                                (6)
+                                                                                                                   are the biases of the input gate, forget gate, output gate, and memory
+The pooling layer is a crucial component of the 1D CNN, reducing the                                               cell, respectively. The hidden state value of the previous layer is ht− 1 and
+                                                                                                                   the input information at time t is xt. At the time t, the intermediate
+spatial dimensions of feature maps while retaining essential informa­                                              parameter state used for updating is C̃t and the external state is denoted
+                                                                                                                   by Ct.
+tion. This aids in diminishing model complexity, alleviating computa­
+                                                                                                                       Compared to LSTM, bidirectional LSTM (BiLSTM) [25] performs
+tional burdens, and extracting pivotal features from input data. The                                               better in modeling time-series data. It processes both forward and
+                                                                                                                   backward information, enhancing its capability to handle long-term
+pooling operation is defined as follows:                                                                           dependencies and gain a more comprehensive understanding of histor­
+                                                                                                                   ical and future information in the data. In this paper, BiLSTM is used for
+                  ()                                                                                               capturing the temporal features of UAV flight data. Fig. 3 shows the
+
+ħℓj +1 = Pooling ħjℓ                                               (7)                                                                                                                                                                                 ⇀
+
+where ℏjl +1 is the jth element of the input feature Fj in layerl + 1 and                                          structure diagram of BiLSTM, which consists of a forward network hf
+Pooling(•) is the pooling operation. The fully connected layer is to
+integrate and combine the features extracted by the convolution and                                                                                                ⇀
+pooling layers, thereby generating the final output, which is defined as
+follows:                                                                                                           and a backward network hb. Assuming that the input is xtinput at the time
+
+                                                                                                                   t, the output ht can be defined as follows:
+
+                                                                                                                              Ct 1                                                 Ct
+                                                                                                                                                 ft
+                                                                                                                                                        it          ot             tanh
+                                                                                                                              ht 1
+                                                                                                                                                              at
+                                                                                                                                                              tanh
+
+                                                                                                  Output layer                                                                     ht
+                                                 Pooling layer Fully conn ected layer
+Input la yer      Convolution layer                                                                                                                xt
+                                                                                                                                                  Fig. 2. LSTM structure diagram.
+                                Fig. 1. 1D CNN structure diagram.
+
+                                                                                                                3
+L. Yang et al.                                                                                                            Advanced Engineering Informatics 60 (2024) 102440
+
+         ht 1        ht       ht 1     ht 2     ht 3             ht n       query vector are D = (dμ, μ = 1, 2, ⋯, n) and q, respectively, the atten­
+
+                                                                            tion score of di can be defined as follows:
+
+                                                                                            (   (        ))             ( ( ))
+                                                                                   softmax     S       dμ         exp      f q,  dμ
+                                                                            sμ  =                  q,        =  ∑n        exp(f  (q,         dψ )  (18)
+
+                                                                                                                    ψ =1
+
+hb LSTM              LSTM     LSTM     LSTM     LSTM             LSTM
+                                                                 LSTM hf
+                                                                            where S(•) is a scoring function to calculate the similarity between q and
+
+         LSTM        LSTM     LSTM     LSTM     LSTM                        sdoμf,tmwahxicfhunicstitohne,nentrsaunrisnfogrtmhaedt ∑innμt=o1  a   probability distribution by the
+                                                                                                                                             sμ  = 1. According to sμ and dμ, the
+
+                                                                            weighted sum is done as shown in Eq. (19).
+
+                                                                                        ∑n                                                         (19)
+                                                                            context = sμdμ
+         xt 1        xt       xt 1     xt 2     xt 3             xt n
+           input       input    input    input    input            input                        i=1
+
+                              Fig. 3. BiLSTM structure diagram.       (15)  where context is the information that the model focuses on.
+                                                                      (16)
+⇀                ()                                                   (17)  3. Methodology framework
+         LSTMf xitnput
+hft   =
+
+↼     =          ()                                                             Fig. 4 illustrates the proposed STC-1D CBiAM-RF framework for UAV
+         LSTMb xitnput                                                      flight data anomaly detection and recovery. First, the original UAV flight
+h bt                                                                        data are subjected to data normalization to eliminate the influence of
+                                                                            different magnitudes on the model. Second, the MIC-based correlation
+         (        )                                                         analysis method is performed to select a subset of parameters with
+                                                                            correlation. Third, anomaly injection, including bias and drift anoma­
+         ⇀↼                                                                 lies, is performed on the detected parameter. Next, the subset of corre­
+ht = hft, hbt                                                               lated parameters with bias and drift anomalies is divided into training
+                                                                            and test sets. The training set is used for training and optimizing the
+2.4. Attention mechanism                                                    model performance, and the test set is used for model validation. Then,
+                                                                            the training and test sets are fed into the designed 1D CNN-BiLSTM-
+    Attention mechanism, a technique commonly used in machine               Attention model to obtain the training and test residuals, which are
+learning and deep learning, was first proposed by the Neural Machine        smoothed. Finally, the square of the smoothed test residuals is compared
+Translation (NMT) research group at the University of Montreal, Can­        with the statistical threshold to achieve anomaly detection. The anom­
+ada, in 2014, mainly to solve problems in machine translation [26]. It      alous values are replaced with the predicted values to achieve data
+allocates weights to different input sections based on their importance     recovery.
+and calculates the weighted sum of input information [27]. Then, the
+weighted sum is taken as input, allowing the model to focus more
+effectively on crucial information. These weights are generally learned
+automatically by the neural network. Suppose the input data and the
+
+                              Fig. 4. The proposed STC-1D CBiAM-RF framework for UAV flight data anomaly detection and recovery.
+                                                                                                             4
+L. Yang et al.                                                                                                       Advanced Engineering Informatics 60 (2024) 102440
+
+3.1. Data description                                                              1                                                            -1.00
+                                                                                   3                                                            -0.75
+1) Data source                                                                     6                                                            -0.50
+                                                                                   9                                                            -0.25
+    The experimental data used in this paper are from the normal flight            12                                                           -0.00
+data of Thor Flight 98 collected by the University of Minnesota [28]. The          15
+dataset includes 84 parameters recorded during the 98th normal flight              18
+of a Thor UAV. The length and sampling frequency of each parameter                 21
+are 21,015 and 50 Hz, respectively. In this study, a portion of the Thor           24
+Flight 98 flight data from takeoff to landing was selected, i.e., 16,000           27
+sampling points in the range [3500:19500].                                         30
+                                                                                   33
+2) Data preprocessing                                                              36
+                                                                                   39
+    The max–min normalization method [29] is a common data pre­                    42
+processing method that eliminates the effects of different magnitudes of           45
+the original data. Specifically, the method unifies the range of different         48
+parameter values by scaling each parameter to [0,1]. It facilitates the            51
+model to learn the features better and improve the model’s performance,
+which is defined as follows:                                                            1 3 6 9 12 15 18 21 24 27 30 33 36 39 42 45 48 51
+
+                                                                                   Fig. 5. The visualization of MIC-based correlation analysis results.
+
+xnew  =    xoriginal −   xoriginal− min    (20)
+         xoriginal− max  − xoriginal− min
+                                                                                   Table 1
+where xoriginal denotes the original data and xnew is the normalized data.         MIC-based parameter subset selection related to navvd.
+xoriginal− max and xoriginal− min are the maximal and minimum values of
+xoriginal, respectively.                                                           Name                 Description                 Units       MIC value
+
+3.2. Parameter subset selection                                                    alt                  GPS altitude (WGS84)        m           0.80
+                                                                                   ax_bias              Accelerometer bias, X-axis  rad/s       0.83
+    The structures of UAVs are complex and contain many flight pa­                 ay_bias              Accelerometer bias, Y-axis  rad/s       0.82
+rameters. However, many redundant and irrelevant parameters may do                 az_bias              Accelerometer bias, Z-axis  rad/s       0.80
+not positively affect the model. Therefore, a parameter subset selection           GPS_TOW              Time of week from GPS       [sec]       0.84
+technique is urgently needed to select parameters with correlation for             lat                  GPS latitude                deg         0.81
+model training. Although PCC can measure the correlation between                   lon                  GPS longitude               deg         0.82
+variables, it still has limitations, as described in Section 1. Therefore, the     p_bias               Gyro bias, X-axis (roll)    rad/s       0.82
+MIC method described in Section 2.1 is used to select a subset of pa­              q_bias               Gyro bias, Y-axis (pitch)   rad/s       0.81
+rameters with correlation, reducing the reliance on expert knowledge               r_bias               Gyro bias, Z-axis (yaw)     rad/s       0.83
+for parameter selection. Compared to PCC, MIC enables parameter se­                theta                –                           –           0.74
+lection without considering mean or variance importance. It transforms             vd                                                           0.84
+UAV domain knowledge into a general data analysis problem, facili­                 ve                   GPS down velocity           m/s         0.82
+tating further research on UAV flight data [7]. Meanwhile, selecting the           vn                   GPS east velocity           m/s         0.82
+subset of parameters with correlation can also reduce model complexity,                                 GPS north velocity          m/s
+improve model accuracy and generalization ability, and mitigate the
+overfitting risk of the model.                                                     3.3. Anomaly injection
+
+    Among the 84 flight parameters of the Thor Flight 98 dataset, 51                   In reality, it is often impractical to obtain abnormal UAV flight data.
+were normalized using Eq. (19), and then the correlation analysis was              On the one hand, obtaining anomalous UAV flight data is costly and
+performed by applying the MIC method. The results are shown in Fig. 5.             difficult. On the other hand, UAVs are subject to interference from
+Different color grids indicate different correlations between parameters,          various factors, such as wind speed, temperature, air pressure, weather,
+with darker colors indicating higher correlations and vice versa. ϑ = 0.6          air density, and terrain. These factors can affect the flight performance
+was chosen as the threshold value based on experience and the results of           of UAVs, but their effects are random and usually small fluctuations,
+previous related studies to select the subset of parameters with signifi­          resulting in a relatively low probability of abnormal conditions. In
+cant correlation [7,14]. NAV down velocity (navvd) is a crucial                    addition, it may raise ethical and legal issues to obtain anomalous data.
+parameter in UAVs’ navigation and control systems, which can be                    For example, artificially created anomalies may lead to unintentional
+measured collectively by sensors, such as barometric and ultrasonic al­            injuries or damage to the property of others, which is unethical and
+timeters and GPS. It mainly reflects the downward motion speed that                illegal. Therefore, two common anomaly types of UAV flight data, bias
+significantly impacts the UAVs’ precision landing, autopilot, and hov­             and drift anomalies [6,7,30,31], are injected for the detected parameter
+ering ability. Therefore, navvd was selected as the detected parameter in          navvd described in Section 3.2. Their expressions are shown in Eqs. (21)-
+this study. Table 1 lists the 14 flight parameters correlated with navvd,          (22).
+including name, description, units, and MIC value. These parameters
+include GPS altitude (WGS84), three-axis accelerometer sensor bias,                ybias(t) = y(t) + β                                                   (21)
+time of week from GPS, GPS latitude, GPS longitude, three-axis gyro­
+scope sensor bias (roll, pitch, and yaw), GPS down velocity, GPS east              where y(t) is the original flight data and β is a constant.
+velocity, and GPS north velocity.
+                                                                                   ydrift(t) = y(t) + v(t)                                               (22)
+
+                                                                                   where v(t) is a constant or a function of t. Bias anomaly in navvd can be
+                                                                                   attributed to various factors, including sensor malfunction and impre­
+                                                                                   cise sensor calibration. These issues may introduce distortions in the
+                                                                                   data, causing navvd to deviate from the expected values with a constant
+                                                                                   deviation. Drift anomaly in navvd primarily emanates from external
+
+                                                                                5
+L. Yang et al.                                                                                                                        Advanced Engineering Informatics 60 (2024) 102440
+
+environmental disturbances, including variations in air currents or
+weather conditions. In this case, navvd will gradually deviate from the
+expected values.
+
+    Fig. 6 shows the detected parameter navvd after injecting bias and
+drift anomalies. Specifically, the injected range is [14800, 16000] with
+1200 anomaly points. The β value is set to 1 for bias anomaly. For drift
+anomaly, 1200 evenly spaced points were taken from the range from 1 to
+2, and the value of each point was added to the corresponding point in
+the original range [14800, 16000]. The anomaly rate is 0.075.
+
+3.4. Data division
+
+    Considering the time-series property of UAV flight data, the                                                          Fig. 7. Training and test data.
+[0:12800] segment sampling points are used as the training set, which
+accounts for 80 % of the selected parameters. The [12800:16000]                    segmented using a sliding window with a stride of 1, which is defined as
+segment sampling points are used as the test set, which accounts for 20
+% of the selected parameters. Thus, the selected parameters are divided            follows:
+into training and test sets in the ratio of 8:2. Fig. 7 shows the training and
+test data. The training set of the detected parameter navvd is shown in                     ⎡                                      ⎤
+Fig. 7(a). The test set of the detected parameter navvd with bias and drift
+anomalies are shown in Fig. 7(b) and 7(c), respectively.                                    ⎢ x1t− 1, xt1− 2, ..., xt1− D ⎥
+                                                                                            ⎣⎢⎢⎢⎢ xt2−  1, xt2−  2, ...,  xt2−  D  ⎥⎥⎥⎦⎥, Y(t)
+3.5. Anomaly detection and recovery based on STC-1D CBiAM-RF                                                     ⋮
+                                                                                   X(t)  =                                                      =  y(t)    (23)
+1) Model construction with spatio-temporal correlation
+                                                                                               xnt− 1, xtn− 2, ..., xnt− D
+    Fig. 8 illustrates the structure diagram of the designed 1D CNN-
+BiLSTM-Attention regression model. The 1D CNN mainly extracts the                      where D is the sliding window length and the sliding process is
+local features, and the BiLSTM mainly extracts the temporal features of            shown in Fig. 9. n is the number of parameters with correlation. Y(t) is
+the selected parameters. Therefore, 1D CNN-BiLSTM can be considered a              the target value of the model output and y(t) is the detected parameter at
+hybrid feature extraction process that reduces the number of parameters            time t.
+in the model and better captures the spatio-temporal dependencies of
+the selected parameters. Based on this, the attention mechanism is                     The predicted values Ŷ (t) of the 1D CNN-BiLSTM-Attention regres­
+applied to the output of the BiLSTM layer, involving weighting and                 sion model are obtained after a series of operations on the input data
+summation operations, aiming to enhance the focus on crucial infor­                X(t), such as convolution, max pooling, and dropout. The objective of
+mation. Thus, the designed 1D CNN-BiLSTM-Attention regression model                model training is to make the errors between Ŷ (t) and y(t) as small as
+integrates multiple neural network techniques, including convolution,              possible, which can be defined as follows:
+recurrent, and the attention mechanism, to capture local features,
+temporal features, and essential information. Specifically, the model              loss =   1 ∑l        (̂y(i) −  y(i))2                                   (24)
+contains a convolution layer, a max pooling layer, a dropout layer, a
+BiLSTM layer, a multiply layer, and two fully connected layers. The                         l i=1
+input and output shapes of each layer are shown in Table 2.
+                                                                                   where ̂y(i) and y(i) are the ith element of Ŷ (t) and the target value y(t),
+2) Model training with spatio-temporal correlation                                 respectively. l is the length of y(t). To avoid overfitting problem, the
+                                                                                   dropout value is set to 0.1 in the designed model.
+    Before training the model, it is necessary to reconstruct the input
+data. Assuming the model input is represented as X(t), it needs to be
+
+                                                                                   3) Anomaly discrimination
+
+                                                                                       During the model training phase, assuming the model input is rep­
+
+                                                                                   resented as X(t)train and the corresponding predicted values are Ŷ (t)train,
+                                                                                   the training residuals etrain can be defined as shown in Eq. (25). Simi­
+                                                                                   larly, in the model testing phase, when the model is provided with the
+
+                                                                                   input X(t)test and the corresponding predicted values are Ŷ (t)test, the test
+                                                                                   residuals etest can be defined as shown in Eq. (26).
+
+                                                                                   etrain = Y(t)train − Ŷ (t)train                                        (25)
+
+                                                                                   etest = Y(t)test − Ŷ (t)test                                           (26)
+
+                                                                                       Since the random noise in the original UAV flight data causes drastic
+                                                                                   fluctuations of the residuals, the Savitzky-Golay filter [32] data pro­
+                                                                                   cessing technique is used to smooth the residuals, which is defined as
+
+Fig. 6. Flight data after anomaly injection.
+
+                                                                                6
+L. Yang et al.                                                                                                                                     Advanced Engineering Informatics 60 (2024) 102440
+
+                                                                                                                                                Fully                  Multiply
+
+                                                                                                                                   connected layer layer
+
+X (t )                                                                                                                                                                                                    Yˆ (t )
+
+                                                                                                                                                                                         Output
+
+                      Convolution layer                                                                           ...                                                                           Fully
+                                                                                                                                                                                         connected layer
+                                                                                                                ...
+                                                                                                ...
+                                                                                 ...
+
+        Input la yer                    Max po oling layer                                  BiLS TM layer                                 Atte ntio n mechanism
+                                                                 Dropou t layer
+
+                                        Fig. 8. The structure diagram of the designed 1D CNN-BiLSTM-Attention regression model.
+
+                                                                                                               ⎧
+
+Table 2                                                                                         Anomaly     =  ⎨             test  >  ¯e  2     train0, eγfi2l−  test  <    2                             (29)
+Input and output shapes of each layer.                                                                         ⎩ 1, efγi2l−               fil−
+                                                                                                                                                                          ¯e      train
+                                                                                                                                                                            fil−
+
+Layer                                   Input shape                  Output shape
+
+Convolution layer                       (None, time_step, n)         (None, time_step, 16)      where ¯ef2il− train is the average of the squared training residuals as the
+Max pooling layer                       (None, time_step, 16)        (None, time_step, 16)      anomaly determination threshold, 1 indicates anomaly, and 0 indicates
+Dropout layer                           (None, time_step, 16)        (None, time_step, 16)      no anomaly.
+BiLSTM layer                            (None, time_step, 16)        (None, 32)
+Fully connected layer                   (None, 32)                   (None, 32)                 4) Recovery
+Multiply layer                          (None, 32)                   (None, 32)
+Fully connected layer                   (None, 32)                   (None, 1)
+
+                                                                                                When the input of the 1D CNN-BiLSTM-Attention regression model is
+
+                  Slid ing win dow D=3                                                          the test set X(t)test, the predicted value Ŷ (t)test is obtained, which can be
+                                                                                                defined as follows:
+                  X1                    Y1                                       Move
+
+                                                                                                Ŷ (t)test                                      (       )                                                 (30)
+                                                                                                            =  f1DCNN−             Attention X(t)test
+                                                                                                                        BiLSTM−
+
+                                    X2               Y2                                         where f1D CNN− BiLSTM− Attention(•) is the mapping function.
+
+               Fig. 9. The schematic diagram of the sliding window process.                     4. Experimental results and analysis
+
+follows:                                                                                        4.1. Experimental setup
+
+ejfil−  train  =  ∑ hw cvetjr+avin                                                     (27)         The system configuration used in the experiments includes Ubuntu
+                  v=− hw Ntrain                                                                 18.04 OS, Intel (R) Xeon (R) Silver 4210R CPU @ 2.40 GHz processor
+                                                                                                with CUDA 11.6 GeForce RTX2080 Ti GPU, and TensorFlow 2.12.0 as
+where ejf+il−vtrain is the original training residuals, ejfil− train is the smoothed            the deep learning framework. The learning rate, batch size, and epoch
+training residuals, and cv is the vth smoothing coefficient of the training                     during model training are 0.001, 128, and 100, respectively. The opti­
+residuals. hw is the half-width of the smoothing window. Ntrain is the                          mizer is Adam.
+number of data points of the training residuals. hw equals half the size of
+the smoothing window and the sliding window size is defined as 2hw + 1                          4.2. Evaluation metrics
+in this study. j is the feature index and represents the jth sample of the
+training residuals. Specifically, the core of the Savitzky-Golay filter is                          Anomaly detection focuses on the model’s ability to find and identify
+based on the principle of least squares, where a polynomial is fitted to                        anomalies in the data. In this paper, the true positive rate (TPR), false
+successive data points of the original data. The polynomial can be                              positive rate (FPR), and accuracy rate (ACC) [6] are used as evaluation
+expressed as follows:                                                                           metrics for the anomaly detection performance of the proposed model.
+                                                                                                The TPR, FPR, and ACC are calculated as shown in Eqs. (31)-(33).
+                                         ∑λ                                            (28)
+Pλ(ψ) = p0 + p1ψ + ⋯ + pλψλ = pϛψϛ, ψ⩽2hw
+                                                                                                TPR =          TP       × 100%                                                                            (31)
+                                                                ϛ=0
+
+                                                                                                            TP + FN
+
+where pϛ and λ are the coefficients and the order of the polynomial,                            FPR = FP × 100%                                                                                           (32)
+respectively. λ and 2hw + 1 are the key parameters of the Savitzky-Golay                                 TN + FP
+filter. In this paper, the values of λ and 2hw + 1 are determined to be 3
+and 115, respectively. For the test set, the same processing is performed                       ACC =              TP + TN                      × 100%                                                    (33)
+using Eq. (27) to obtain the smoothed test residuals eγfil− test and γ ∈ [1,
+Ntest]. Then, eγfi2l− test is used as the γ th test data point anomaly score. Thus,                         TP + TN + FP + FN
+the anomaly can be defined as follows:
+                                                                                                where TP and TN represent correctly identified normal and abnormal
+                                                                                                samples, and FP and FN represent misclassified normal and abnormal
+
+                                                                                             7
+L. Yang et al.                                                                                                                  Advanced Engineering Informatics 60 (2024) 102440
+
+samples, respectively. TPR represents the ratio of the correctly predicted   recurrent unit (CNN-BiGRU) [35], and 1D CNN-LSTM [36] are used for
+normal samples by the model to the total number of normal samples.           comparison. LSTM and LSTM-RF are performed by modeling the time-
+FPR indicates the percentage of abnormal samples the model predicts          series data and determining the presence of anomalies based on the
+incorrectly to the total number of abnormal samples. ACC represents a        residuals of the predicted and actual values. Unlike LSTM, LSTM-RF
+comprehensive indicator of model performance. The higher the values          performs an additional smoothing operation on the residuals based on
+of ACC and TPR and the lower the value of FPR, the better the model’s        LSTM, as described previously. SVR is mainly based on SVM to accom­
+performance.                                                                 plish the regression task by finding the optimal decision hyperplane that
+                                                                             can separate two classes of samples. ConvLSTM, CNN-BiGRU, and 1D
+    The proposed method enables not only anomaly detection but also          CNN-LSTM are instances of CNN combined with BiGRU or LSTM, spe­
+data recovery. Data recovery helps prevent UAV systems from crashing         cifically designed for handling temporal data. These models meticu­
+or failing to function properly due to anomalies. In this paper, the mean    lously account for the local and temporal features inherent in sequential
+absolute error (MAE) and mean square error (MSE) [34] are used to            data by integrating convolutional and recurrent structures. For the
+evaluate the recovery performance of the model, as shown in Eqs. (34)-       above methods, the input and output dimensions of them are n and 1,
+(35). MAE is more concerned with the absolute value of the error and is      respectively. n is the number of correlated parameters, and n is 1.
+more susceptible to outliers. MSE is more concerned with the squared
+value of the error and is more sensitive to larger errors than MAE. The      4.4. Anomaly detection results
+smaller the MAE and MSE, the more accurate the model’s prediction.
+                                                                                 Fig. 10 illustrates the residual smoothing process and the results of
+1                  ∑ LSample                                                 anomaly detection. The normal test points that exhibit significant vari­
+                                                                             ations can be effectively smoothed to enhance anomaly detection per­
+MAE =                  |yi− th −   ̂yi− th|   (34)                           formance, as indicated by the black circles in Fig. 10. Despite the
+          LSample                                                            presence of some false detections, denoted by the red circles in Fig. 10,
+                   i− th                                                     the proposed method successfully identifies all anomalies, including
+                                                                             1200 bias and 1200 drift anomalies. These results underscore the
+1                  ∑ LSample       ̂yi− th)2                                 effectiveness of STC-1D CBiAM-RF in detecting bias and drift anomalies.
+
+MSE =                   (yi− th −             (35)                               Table 3 lists the anomaly detection results of LSTM-RF, LSTM, SVR,
+         LSample                                                             ConvLSTM, CNN-BiGRU, 1D CNN-LSTM, and STC-1D CBiAM-RF. For
+                   i− th                                                     bias anomaly, the ACC, TPR, and FPR values of LSTM are 71.03 %,
+                                                                             71.10 %, and 29.08 %, respectively. Despite the improved performance
+where LSample is the sample length. yi− th and ̂yi− th are the original and  in terms of drift anomaly, it still misidentifies many normal points as
+predicted values of the ith data point, respectively.                        anomalies, with an FPR value of 27.58 %. Compared to LSTM, LSTM-RF
+
+4.3. Baseline methods
+
+    To verify the effectiveness of STC-1D CBiAM-RF, the state-of-the-art
+regression methods based on LSTM-RF [6], LSTM [7], SVR [20], con­
+volutional LSTM (ConvLSTM) [33], CNN and bidirectional gated
+
+                                              Fig. 10. The residual smoothing process and anomaly detection results.
+                                                                                                    8
+L. Yang et al.                                                              Advanced Engineering Informatics 60 (2024) 102440
+
+Table 3
+Anomaly detection results of the above methods.
+
+Anomaly type    Method           ACC             TPR       FPR
+
+Bias anomaly    LSTM-RF          75.19 %         75.65 %   25.58 %
+Drift anomaly   LSTM             71.03 %         71.10 %   29.08 %
+                SVR              93.44 %         93.65 %
+                ConvLSTM         92.72 %         94.10 %    6.92 %
+                CNN-BiGRU        93.75 %         93.00 %    9.58 %
+                1D CNN-LSTM      92.5 %          94.50 %    5.00 %
+                STC-1D CBiAM-RF  97.16 %         95.45 %   10.83 %
+                LSTM-RF          84.19 %         78.40 %    0.00 %
+                LSTM             82.38 %         88.35 %    6.17 %
+                SVR              91.66 %         87.05 %   27.58 %
+                ConvLSTM         92.09 %         89.15 %    0.67 %
+                CNN-BiGRU        93.13 %         91.00 %%   3.00 %
+                1D CNN-LSTM      91.25 %         90.00 %    3.33 %
+                STC-1D CBiAM-RF  97.09 %         95.35 %    6.67 %
+                                                            0.00 %
+
+improves on most performance metrics. This suggests that the negative              Fig. 11. The ΔACC, ΔTPR, and ΔFPR values of the above methods.
+effect of random noise on the model is overcome to some extent by re­
+sidual smoothing. For example, the FPR value of LSTM-RF is 6.17 % for       structure employed by CNN-BiGRU for modeling temporal de­
+drift anomaly, indicating that LSTM-RF can detect most anomalies            pendencies, enabling it to effectively address switching between
+correctly. Despite this, LSTM-RF still exhibits relatively poor anomaly     different anomaly patterns. The |ΔACC|, |ΔTPR|, and |ΔFPR| values of
+detection performance. For example, the ACC, TPR, and FPR values of         SVR are relatively high, with 1.78 %, 6.60 %, and 6.25 %, respectively.
+LSTM-RF are 75.19 %, 75.65 %, and 25.58 % for bias anomaly,                 Compared to the baseline methods, STC-1D CBiAM-RF exhibits the
+respectively. This is primarily due to LSTM emphasizes on capturing         lowest values of |ΔACC|, |ΔTPR|, and |ΔFPR| values of 0.07 %, 0.10 %,
+temporal features, potentially overlooking some task-relevant local         and 0.00 %, respectively, suggesting that it is extremely adaptive to
+features, resulting in decreased performance.                               switching between different anomaly patterns.
+
+    Unlike LSTM and LSTM-RF, ConvLSTM, CNN-BiGRU, and 1D CNN-               4.5. Data recovery results
+LSTM are methods that combine CNN with LSTM or BiGRU. This com­
+bination adequately exploits the advantages of CNN in local or spatial          To visualize the data recovery effect of the above methods, Fig. 12
+feature extraction and LSTM or BiGRU in modeling temporal data.             shows the data recovery visualization for bias and drift anomalies for
+Through this clever integration, they can comprehensively capture           LSTM-RF, LSTM, SVR, ConvLSTM, CNN-BiGRU, 1D CNN-LSTM, and
+spatiotemporal features in flight data, effectively enhancing anomaly       STC-1D CBiAM-RF. The blue curve indicates the original test data
+detection performance. The values in Table 3 also evidence this. Spe­       without anomalies, and the red curve indicates the data predicted by the
+cifically, for bias and drift anomalies, ConvLSTM, CNN-BiGRU, and 1D        model. Due to the significant influence of switching between different
+CNN-LSTM exhibit ACC values exceeding 91.00 % and TPR values sur­           anomaly modes, LSTM cannot predict the changing trend of normal data
+passing 89.00 %, FPR values below 11.00 %. SVR also shows relatively        and anomalous data with drifting in some localized drastic changes, and
+good anomaly detection performance compared with LSTM and LSTM-             a more obvious recovery bias occurs, as shown by the black circle in
+RF. Its ACC, TPR, and FPR values are 93.44 %, 93.65 %, and 6.92 %,          Fig. 12. Similarly, LSTM-RF also shows a similar situation with LSTM, as
+and 91.66 %, 87.05 %, and 0.67 % for bias and drift anomalies,              shown by the red circles in Fig. 12. Compared with LSTM and LSTM-RF,
+respectively. Compared with the baseline methods, STC-1D CBiAM-RF           SVR seems to achieve good prediction results. However, there are still
+demonstrates outstanding performance in bias and drift anomaly              significant recovery errors at some sampling points with drastic varia­
+detection, achieving ACC, TPR, and FPR values of 97.16 %, 95.45 %, and      tions, as shown by the blue circles in Fig. 12. In contrast, ConvLSTM,
+0.00 %, respectively, and 97.09 %, 95.35 %, and 0.00 %. This is mainly      CNN-BiGRU, 1D CNN-LSTM, and STC-1D CBiAM-RF seem to predict the
+because STC-1D CBiAM-RF fully uses technological advantages,                data well with relatively insignificant recovery bias (as shown in the
+including 1D CNN, BiLSTM, and attention mechanism, coupled with             bottom four plots of Fig. 12).
+effective residual filtering, highlighting its superiority in handling
+different anomaly patterns.                                                     To quantitatively evaluate the regression effect, the MAE and MSE
+                                                                            values of the above methods are shown in Table 4. It can be seen that
+    To investigate the impact of different anomaly patterns on model        LSTM-RF and LSTM have large MAE and MSE values for bias and drift
+performance, Fig. 11 shows the absolute values of the performance           anomalies. As mentioned earlier, this may be because LSTM and LSTM-
+metrics differences between bias and drift anomalies of LSTM-RF, LSTM,      RF primarily focus on extracting temporal features, which may overlook
+SVR, ConvLSTM, CNN-BiGRU, 1D CNN-LSTM, and STC-1D CBiAM-RF,                 certain local features, leading to significant recovery bias. Specifically,
+denoted by |ΔACC|, |ΔTPR|, and |ΔFPR|, respectively. It can be              the MAE and MSE values of LSTM are 0.343 and 0.177, and 0.401 and
+observed that LSTM and LSTM-RF exhibit relatively large |ΔACC|, |Δ          0.223 for bias and drift anomalies, respectively. The MAE and MSE
+TPR|, and |ΔFPR| values of 11.35 %, 17.25 %, and 1.50 %, and 9.00 %,        values of LSTM-RF are 0.348 and 0.185, and 0.428 and 0.301 for bias
+2.75 %, and 19.41 %, respectively. This may be attributed to the limi­      and drift anomalies, respectively. SVR obtains relatively good data re­
+tations of LSTM and LSTM-RF in capturing crucial features and cannot        covery performance with MAE and MSE values of 0.293 and 0.126, and
+better adapt to different anomaly modes switching. However, these           0.324 and 0.159 for bias and drift anomalies, respectively. Compared
+challenges seem to be overcome by CNN with LSTM or BiGRU, enabling          with LSTM and LSTM-RF, ConvLSTM, CNN-BiGRU, and 1D CNN-LSTM
+ConvLSTM, CNN-BiGRU, and 1D CNN-LSTM to have relatively good                achieve relatively good data recovery performance, as evidenced by
+anomaly detection performance while maintaining relatively low |Δ           their small MAE and MSE values. This is primarily attributed to the
+ACC|, |ΔTPR|, and |ΔFPR| values. This shows that ConvLSTM, CNN-             incorporation of convolutional and recurrent structures, facilitating a
+BiGRU, and 1D CNN-LSTM have relatively good robustness to
+different anomaly mode switching. Moreover, compared to ConvLSTM
+and 1D CNN-LSTM, CNN-BiGRU exhibits the smallest values of |ΔACC|,
+|ΔTPR|, and |ΔFPR|. This is likely attributed to the bidirectional
+
+                                                                         9
+L. Yang et al.                                                 Advanced Engineering Informatics 60 (2024) 102440
+
+                Fig. 12. Data recovery visualization of LSTM-RF, LSTM, SVR, ConvLSTM, CNN-BiGRU, 1D CNN-LSTM, and STC-1D CBiAM-RF.
+
+Table 4                                                        more comprehensive capture of spatio-temporal information within the
+Data recovery results of the above methods.                    data, as mentioned before. Compared to the comparison methods, STC-
+                                                               1D CBiAM-RF exhibits the smallest MAE and MSE values for bias and
+Anomaly type    Method                       MAE    MSE        drift anomalies of 0.187 and 0.062 and 0.282 and 0.121, respectively.
+                                                               This demonstrates that STC-1D CBiAM-RF is more accurate in data re­
+Bias anomaly    LSTM-RF                      0.348  0.185      covery and provides robust performance support for effectively
+Drift anomaly   LSTM                         0.343  0.177      addressing different anomaly modes.
+                SVR                          0.293  0.126
+                ConvLSTM                     0.226  0.083          It is worth noting that for drift anomaly, the MAE and MSE values of
+                CNN-BiGRU                    0.218  0.073      the above methods are higher than those of bias anomaly. This is
+                1D CNN-LSTM                  0.243  0.096      because the degree of the injected drift anomaly is more pronounced
+                STC-1D CBiAM-RF              0.187  0.062      than bias anomaly, introducing more significant uncertainty and vola­
+                LSTM-RF                      0.429  0.301      tility. This uncertainty may make it difficult for the model to recover the
+                LSTM                         0.401  0.223      anomalous data accurately, resulting in relatively high MAE and MSE
+                SVR                          0.324  0.159      values. Nevertheless, STC-1D CBiAM-RF still maintains the lowest MAE
+                ConvLSTM                     0.295  0.145      and MSE values, as described earlier, which further highlights the
+                CNN-BiGRU                    0.292  0.136      outstanding performance of STC-1D CBiAM-RF in data recovery.
+                1D CNN-LSTM                  0.307  0.139
+                STC-1D CBiAM-RF              0.282  0.121
+
+                                                           10
+L. Yang et al.                                                                                                                     Advanced Engineering Informatics 60 (2024) 102440
+
+4.6. Ablation experiments                                                       relatively significant recovery bias, as shown by the blue circles in
+                                                                                Fig. 13. 1D CNN and 1D CNN-Attention also show more pronounced
+    To further validate the effectiveness of STC-1D CBiAM-RF, a series of       recovery bias in data recovery for bias and drift anomalies, as shown by
+ablation experiments are performed, including BiLSTM, BiLSTM-                   the orange and gold circles in Fig. 13.
+Attention, 1D CNN-BiLSTM, 1D CNN, and 1D CNN-Attention. Notably,
+the ablation experiments all retain the operations of parameter selection           Table 6 lists the data recovery results of BiLSTM, BiLSTM-Attention,
+and residual filtering.                                                         1D CNN-BiLSTM, 1D CNN, and 1D CNN-Attention. For bias anomaly, the
+                                                                                MAE and MSE values for BiLSTM, BiLSTM-Attention, and 1D CNN-
+1) Anomaly detection results.                                                   BiLSTM are relatively small, with 0.297 and 0.007, 0.323 and 0.134,
+                                                                                and 0.265 and 0.112, respectively. On the contrary, 1D CNN and 1D
+    Table 5 lists the anomaly detection results of the ablation experi­         CNN-Attention have relatively high MAE and MSE values of 0.353 and
+ments. BiLSTM, BiLSTM-Attention, and 1D CNN-BiLSTM all have lower               0.169, and 0.328 and 0.156, respectively, for bias anomaly. This is
+FPR values for bias and drift anomaly detection tasks, which indicates          mainly because UAV flight data belongs to typical time-series data, and
+that they can detect anomalous data better. In particular, the FPR value        BiLSTM can more adequately capture the temporal patterns in the time-
+of BiLSTM is 0.00 % for bias anomaly, and the FPR values of 1D CNN-             series data. However, affected by different anomaly mode switching,
+BiLSTM are 0.00 % for bias and drift anomalies. However, BiLSTM,                BiLSTM, BiLSTM-Attention, and 1D CNN-BiLSTM have relatively sig­
+BiLSTM-Attention, and 1D CNN-BiLSTM have relatively low ACC and                 nificant changes in MAE and MSE values for drift anomaly, with 0.439
+TPR values for bias and drift anomalies. For example, for bias anomaly          and 0.280, 0.437 and 0.309, and 0.361 and 0.198, respectively. In
+and drift anomalies, the ACC and TPR values of BiLSTM are only 79.06            contrast, the MAE and MSE values for 1D CNN and 1D CNN-Attention
+% and 66.50 %, and 76.69 and 65.95 %, respectively. This is mainly              change relatively little for drift anomaly, with 0.334 and 0.162, and
+because BiLSTM also focuses mainly on temporal dependencies and ig­             0.314 and 0.148, respectively. Furthermore, it is observed that the MAE
+nores local patterns in the data. Similarly, for bias and drift anomalies,      and MSE values of BiLSTM-Attention, 1D CNN-BiLSTM, and 1D CNN-
+the ACC and TPR values are 80.28 % and 70.85 %, and 80.78 % and                 Attention are mostly lower than those of BiLSTM or 1D CNN. This
+72.30 %, respectively, for BiLSTM-Attention, and 84.28 % and 74.85 %,           further validates the effectiveness of adding 1D CNN, BiLSTM, or
+and 82.94 % and 72.70 %, respectively, for 1D CNN-BiLSTM. The overall           attention mechanism, providing strong support for the proposed method
+performance of 1D CNN is poor because it mainly captures the local              in this study.
+patterns and ignores the temporal dependence of the data. In addition, it
+is also affected by different anomaly modes switching, for example, its         4.7. Additional experiments
+FPR values for bias and drift anomalies are 23.92 % and 0.67 %,
+respectively. 1D CNN-Attention is also highly affected by different             1) Anomaly detection results.
+anomaly patterns, with FPR values of 32.08 % and 0.50 % for bias and
+drift anomalies, respectively.                                                      To investigate the impact of non-residual filtering and non-
+                                                                                parametric selection on model performance, STC-1D CBiAM and 1D
+    However, it is worth noting that compared to BiLSTM or 1D CNN, 1D           CBiAM-RF are used as the additional experiments. Fig. 14 shows the
+CNN-Attention, BiLSTM-Attention, or 1D CNN-BiLSTM demonstrate                   anomaly detection results of these additional experiments. STC-1D
+significant improvement in most performance metrics. This suggests              CBiAM still maintains a better anomaly detection performance, with
+that introducing 1D CNN, BiLSTM, or attention mechanisms can effec­             ACC, TPR, and FPR values of 93.94 %, 92.20 %, and 3.17 %, and 95.06
+tively enhance anomaly detection performance in the context of this             %, 92.10 %, and 0.00 %, respectively, for bias and drift anomalies. The
+study. In this context, STC-1D CBiAM-RF integrates these techniques,            differences in ACC, TPR, and FPR values between STC-1D CBiAM and
+enabling it to capture abnormal patterns in the data more effectively and       STC-1D CBiAM-RF are 3.22 %, 3.25 %, and 3.17 %, and 2.03 %, 3.25 %,
+consequently achieve better results in anomaly detection performance.           and 0.00 %, respectively, for bias and drift anomalies. Although the
+                                                                                differences are not significant, these minor differences may have sub­
+2) Data recovery results.                                                       stantial impacts in practical applications, especially in scenarios
+                                                                                emphasizing anomaly detection accuracy and false alarm rate, which
+    Fig. 13 shows the recovery visualization of the ablation and addi­          reflect the necessity and effectiveness of residual smoothing in this
+tional experiments. For bias anomaly, the recovery performance of both          paper. However, for 1D CBiAM-RF, too many parameters make it suffer
+BiLSTM and BiLSTM-Attention seems relatively reasonable. However,               from an underfitting problem, as illustrated by its poor anomaly detec­
+for drift anomaly, BiLSTM and BiLSTM-Attention show a significant               tion performance shown in Fig. 14.
+recovery bias, as shown by the black circles in Fig. 13. This may be
+mainly due to the inability of BiLSTM and BiLSTM-Attention to                   2) Data recovery results.
+adequately extract the data features, as mentioned before. Combined
+with 1D CNN’s advantage in local feature extraction, 1D CNN-BiLSTM                  Fig. 15 illustrates the data recovery visualization of 1D CBiAM-RF. It
+mitigates the recovery bias to a certain extent, but still shows a              can be seen that 1D CBiAM RF exhibits more pronounced biases in data
+                                                                                recovery, as indicated by the red circles in Fig. 15. Specifically, the MAE
+Table 5                                                                         and MSE values for bias and drift anomalies of 1D CBiAM RF are 0.447
+Anomaly detection results of the ablation experiments.                          and 0.252, and 0.500 and 0.343, respectively, significantly higher than
+                                                                                those of STC-1D CBiAM-RF. As mentioned earlier, this is mainly attrib­
+Anomaly type   Method            ACC                    TPR      FPR            uted to too many parameters, where some irrelevant parameters do not
+                                                                                positively influence the model, leading to the underfitting issue of 1D
+Bias anomaly   BiLSTM            79.06 %                66.50 %   0.00 %        CBiAM-RF. Therefore, in this case, it becomes especially crucial to avoid
+Drift anomaly  BiLSTM-Attention  80.28 %                70.85 %   4.00 %        irrelevant variables negatively impacting the model’s performance.
+               1D CNN-BiLSTM     84.28 %                74.85 %   0.00 %        However, this problem is effectively mitigated through parameter se­
+               1D CNN            70.00 %                66.35 %  23.92 %        lection, enabling STC-1D CBiAM-RF to achieve superior data recovery
+               1D CNN-Attention  73.63 %                77.05 %  32.08 %        performance compared to 1D CBiAM-RF.
+               BiLSTM            76.69 %                65.95 %   5.42 %
+               BiLSTM-Attention  80.78 %                72.30 %   5.08 %
+               1D CNN-BiLSTM     82.94 %                72.70 %   0.00 %
+               1D CNN            78.41 %                65.85 %   0.67 %
+               1D CNN-Attention  85.22 %                76.65 %   0.50 %
+
+                                                                            11
+L. Yang et al.                                                                 Advanced Engineering Informatics 60 (2024) 102440
+
+                Fig. 13. Data recovery visualization of BiLSTM, BiLSTM-Attention, 1D CNN-BiLSTM, 1D CNN, and 1D CNN-Attention.
+
+Table 6
+Data recovery results of BiLSTM, BiLSTM-Attention, 1D CNN-BiLSTM, 1D CNN,
+and 1D CNN-Attention.
+
+Anomaly type    Method            MAE    MSE
+
+Bias anomaly    BiLSTM            0.297  0.117
+Drift anomaly   BiLSTM-Attention  0.323  0.134
+                1D CNN-BiLSTM     0.265  0.112
+                1D CNN            0.353  0.169
+                1D CNN-Attention  0.328  0.156
+                BiLSTM            0.439  0.280
+                BiLSTM-Attention  0.437  0.309
+                1D CNN-BiLSTM     0.361  0.198
+                1D CNN            0.334  0.162
+                1D CNN-Attention  0.314  0.148
+
+5. Conclusion                                                                          Fig. 14. Anomaly detection results of the additional experiments.
+
+    To achieve anomaly detection and data recovery of UAV flight data,         and 0.00 %, and 97.09 %, 95.35 %, and 0.00 %, respectively. For bias
+a spatio-temporal correlation-based multiple regression framework STC-         and drift anomaly data recovery, the MAE and MSE values of STC-1D
+1D CBiAM-RF is proposed in this paper. The MIC-based approach was              CBiAM-RF were 0.187 and 0.062, and 0.282 and 0.121, respectively.
+first used to select the correlation parameters as model inputs to avoid       Through the experimental results, it was proved that STC-1D CBiAM-RF
+the negative impact of unrelated variables on model performance and            could effectively detect anomalies and realize high-precision recovery of
+reliance on expert knowledge. Then, the spatio-temporal features of the        UAV flight data with better adaptability and robustness to different
+selected parameters were fully extracted by the designed 1D CNN-               anomaly modes, providing a more comprehensive solution to the prac­
+BiLSTM-Attention model. Meanwhile, the residuals were smoothed by              tical problems faced in this field.
+using the Savitzky-Golay filter to overcome the effect of random noise.
+Finally, the experiments were conducted on real UAV flight data injected           In future research, other data-driven methods will be compared to
+with bias and drift anomalies. For bias and drift anomaly detection, the       validate the proposed method’s superiority. In addition, it will be
+ACC, TPR, and FPR values of STC-1D CBiAM-RF were 97.16 %, 95.45 %,
+
+                                                                           12
+L. Yang et al.                                                                                                                                     Advanced Engineering Informatics 60 (2024) 102440
+
+                Fig. 15. Data recovery visualization of 1D CBiAM-RF.                             [8] J. Qi, X. Zhao, Z. Jiang, J. Han, An Adaptive Threshold Neural-Network Scheme for
+                                                                                                       Rotorcraft UAV Sensor Failure Diagnosis, in: D. Liu, S. Fei, Z. Hou, H. Zhang, C. Sun
+considered for deployment and testing in unmanned aircraft systems to                                  (Eds.), Adv. Neural Netw. – ISNN 2007, Springer Berlin Heidelberg, Berlin,
+validate the effectiveness of STC-1D CBiAM-RF in practical applications                                Heidelberg, (2007) 589–596.10.1007/978-3-540-72395-0_73.
+and its potential contribution to improving the safety and reliability of
+UAVs.                                                                                            [9] J. Bu, R. Sun, H. Bai, R. Xu, F. Xie, Y. Zhang, W.Y. Ochieng, Integrated method for
+                                                                                                       the UAV navigation sensor anomaly detection, IET Radar Sonar Navig. 11 (2017)
+CRediT authorship contribution statement                                                               847–853, https://doi.org/10.1049/iet-rsn.2016.0427.
+
+    Lei Yang: Writing – original draft, Validation, Software, Methodol­                         [10] A. Abbaspour, P. Aboutalebi, K.K. Yen, A. Sargolzaei, Neural adaptive observer-
+ogy, Investigation, Formal analysis, Data curation, Conceptualization.                                 based sensor and actuator fault detection in nonlinear systems: application in UAV,
+Shaobo Li: Supervision, Funding acquisition, Conceptualization. Cai­                                   ISA Trans. 67 (2017) 317–329, https://doi.org/10.1016/j.isatra.2016.11.005.
+chao Zhu: Supervision, Conceptualization. Ansi Zhang: Writing – re­
+view & editing, Methodology. Zihao Liao: Writing – review & editing,                            [11] F.R. Lo´pez-Estrada, J.-C. Ponsart, D. Theilliol, Y. Zhang, C.-M. Astorga-Zaragoza,
+Methodology.                                                                                           LPV model-based tracking control and robust sensor fault diagnosis for a quadrotor
+                                                                                                       UAV, J. Intell. Robot. Syst. 84 (2016) 163–177, https://doi.org/10.1007/s10846-
+Declaration of competing interest                                                                      015-0295-y.
+
+    The authors declare that they have no known competing financial                             [12] A. Oussous, F.-Z. Benjelloun, A.A. Lahcen, S. Belfkih, Big data technologies: a
+interests or personal relationships that could have appeared to influence                              survey, J. King Saud Univ. - Comput Inf. Sci. 30 (2018) 431–448, https://doi.org/
+the work reported in this paper.                                                                       10.1016/j.jksuci.2017.06.001.
+
+Data availability                                                                               [13] Q. Zhang, L.T. Yang, Z. Chen, P. Li, A survey on deep learning for big data, Inf.
+                                                                                                       Fusion. 42 (2018) 146–157, https://doi.org/10.1016/j.inffus.2017.10.006.
+    Data will be made available on request.
+                                                                                                [14] A.M. Alos, Z. Dahrouj, M. Dakkak, A Novel Technique to Assess UAV Behavior
+Acknowledgments                                                                                        Using PCA-based Anomaly Detection Algorithm, Int. J. Mech. Eng. Robot. Res. 9
+                                                                                                       (2020) 721–726, https://doi.org/10.18178/ijmerr.9.5.721-726.
+    The authors would like to thank the National Natural Science
+Foundation of China (52275480) and the National Key R&D Program of                              [15] M. Bronz, E. Baskaya, D. Delahaye, S. Puechmore, Real-time Fault Detection on
+China (2020YFB1713300) for providing support for this paper. Espe­                                     Small Fixed-Wing UAVs using Machine Learning, in: 2020 AIAAIEEE 39th Digit.
+cially, thanks for the computing support of the State Key Laboratory of                                Avion. Syst. Conf. DASC, (2020) 1–10.10.1109/DASC50938.2020.9256800.
+Public Big Data, Guizhou University.
+                                                                                                [16] D. Yong, Z. Yuanpeng, X. Yaqing, P. Yu, L. Datong, Unmanned aerial vehicle sensor
+References                                                                                             data anomaly detection using kernel principle component analys, 2017 13th IEEE
+                                                                                                       Int Conf. Electron. Meas. Instrum. ICEM I (2017) 241–246, https://doi.org/
+ [1] F. Outay, H.A. Mengash, M. Adnan, Applications of unmanned aerial vehicle (UAV)                   10.1109/ICEMI.2017.8265777.
+       in road safety, traffic and highway infrastructure management: recent advances
+       and challenges, Transp. Res. Part Policy Pract. 141 (2020) 116–129, https://doi.         [17] J. You, J. Liang, D. Liu, An Adaptable UAV Sensor Data Anomaly Detection Method
+       org/10.1016/j.tra.2020.09.018.                                                                  Based on TCN Model Transferring, in: 2022 Progn. Health Manag. Conf. PHM-2022
+                                                                                                       Lond., (2022) 73–76. https://doi.org/10.1109/PHM2022-
+ [2] A. Bouguettaya, H. Zarzour, A. Kechida, A.M. Taberkit, Deep learning techniques to                London52454.2022.00021.
+       classify agricultural crops through UAV imagery: a review, Neural Comput. Appl.
+       34 (2022) 9511–9536, https://doi.org/10.1007/s00521-022-07104-9.                         [18] B. Wang, Z. Wang, L. Liu, D. Liu, X. Peng, Data-Driven Anomaly Detection for UAV
+                                                                                                       Sensor Data Based on Deep Learning Prediction Model, in: 2019 Progn. Syst. Health
+ [3] S. Aggarwal, N. Kumar, M. Alhussein, G. Muhammad, Blockchain-based UAV path                       Manag. Conf. PHM-Paris, (2019) 286–290.10.1109/PHM-Paris.2019.00055.
+       planning for healthcare 4.0: current challenges and the way ahead, IEEE Netw. 35
+       (2021) 20–29, https://doi.org/10.1109/MNET.011.2000069.                                  [19] D. Pan, L. Nie, W. Kang, Z. Song, UAV Anomaly Detection Using Active Learning
+                                                                                                       and Improved S3VM Model, in: 2020 Int. Conf. Sens. Meas. Data Anal. Era Artif.
+ [4] L. Yang, S. Li, C. Li, A. Zhang, X. Zhang, A survey of unmanned aerial vehicle flight             Intell. ICSMD, (2020) 253–258. https://doi.org/10.1109/
+       data anomaly detection: technologies, applications, and future directions, Sci.                 ICSMD50554.2020.9261709.
+       China Technol. Sci. (2023) 1–19, https://doi.org/10.1007/s11431-022-2213-8.
+                                                                                                [20] H. Lee, G. Li, A. Rai, A. Chattopadhyay, Real-time anomaly detection framework
+ [5] D.M. Hawkins, Identification of outliers, Springer, 1980.                                         using a support vector regression for the safety monitoring of commercial aircraft,
+ [6] B. Wang, D. Liu, Y. Peng, X. Peng, Multivariate regression-based fault detection and              Adv. Eng. Inform. 44 (2020) 101071, https://doi.org/10.1016/j.aei.2020.101071.
+
+       recovery of UAV flight data, IEEE Trans. Instrum. Meas. 69 (2020) 3527–3537,             [21] D.N. Reshef, Y.A. Reshef, H.K. Finucane, S.R. Grossman, G. McVean, P.
+       https://doi.org/10.1109/TIM.2019.2935576.                                                       J. Turnbaugh, E.S. Lander, M. Mitzenmacher, P.C. Sabeti, Detecting novel
+ [7] J. Zhong, Y. Zhang, J. Wang, C. Luo, Q. Miao, Unmanned aerial vehicle flight data                 associations in large data sets, Science. 334 (2011) 1518–1524, https://doi.org/
+       anomaly detection and recovery prediction based on spatio-temporal correlation,                 10.1126/science.1205438.
+       IEEE Trans. Reliab. 71 (2022) 457–468, https://doi.org/10.1109/
+       TR.2021.3134369.                                                                         [22] S. Kiranyaz, O. Avci, O. Abdeljaber, T. Ince, M. Gabbouj, D.J. Inman, 1D
+                                                                                                       convolutional neural networks and applications: a survey, Mech. Syst. Signal
+                                                                                                       Process. 151 (2021) 107398, https://doi.org/10.1016/j.ymssp.2020.107398.
+
+                                                                                                [23] L. Xiang, X. Yang, A. Hu, H. Su, P. Wang, Condition monitoring and anomaly
+                                                                                                       detection of wind turbine based on cascaded and bidirectional deep learning
+                                                                                                       networks, Appl. Energy. 305 (2022) 117925, https://doi.org/10.1016/j.
+                                                                                                       apenergy.2021.117925.
+
+                                                                                                [24] S. Hochreiter, J. Schmidhuber, Long short-term memory, Neural Comput. 9 (1997)
+                                                                                                       1735–1780, https://doi.org/10.1162/neco.1997.9.8.1735.
+
+                                                                                                [25] M. Schuster, K.K. Paliwal, Bidirectional recurrent neural networks, IEEE Trans.
+                                                                                                       Signal Process. 45 (1997) 2673–2681, https://doi.org/10.1109/78.650093.
+
+                                                                                                [26] D. Bahdanau, K. Cho, Y. Bengio, Neural Machine Translation by Jointly Learning to
+                                                                                                       Align and Translate (2014). http://arxiv.org/abs/1409.0473.
+
+                                                                                                [27] X. Li, H. Su, L. Xiang, Q. Yao, A. Hu, Transformer-based meta learning method for
+                                                                                                       bearing fault identification under multiple small sample conditions, Mech. Syst.
+                                                                                                       Signal Proc. 208 (2024) 110967, https://doi.org/10.1016/j.ymssp.2023.110967.
+
+                                                                                                [28] B. Taylor, 2013. Thor Flight 98. Retrieved from the University of Minnesota Digital
+                                                                                                       Conservancy. https://hdl.handle.net/11299/174375.
+
+                                                                                                [29] A. Jahan, K.L. Edwards, A state-of-the-art survey on the influence of normalization
+                                                                                                       techniques in ranking: improving the materials selection process in engineering
+                                                                                                       design, Mater. Des. 1980–2015 (65) (2015) 335–342, https://doi.org/10.1016/j.
+                                                                                                       matdes.2014.09.022.
+
+                                                                                                [30] P. Freeman, R. Pandita, N. Srivastava, G.J. Balas, Model-based and data-driven
+                                                                                                       fault detection performance for a small UAV, IEEEASME Trans. Mechatron. 18
+                                                                                                       (2013) 1300–1309, https://doi.org/10.1109/TMECH.2013.2258678.
+
+                                                                                                [31] X. Qi, D. Theilliol, J. Qi, Y. Zhang, J. Han, A literature review on Fault Diagnosis
+                                                                                                       methods for manned and unmanned helicopters, in: 2013 Int. Conf. Unmanned
+                                                                                                       Aircr. Syst. ICUAS, (2013) 1114–1118. https://doi.org/10.1109/
+                                                                                                       ICUAS.2013.6564801.
+
+                                                                                                [32] J. Chen, P. Jo¨nsson, M. Tamura, Z. Gu, B. Matsushita, L. Eklundh, A simple method
+                                                                                                       for reconstructing a high-quality NDVI time-series data set based on the savitzky-
+                                                                                                       golay filter, Remote Sens. Environ. 91 (2004) 332–344, https://doi.org/10.1016/j.
+                                                                                                       rse.2004.03.014.
+
+                                                                                                [33] A. Alos, Z. Dahrouj, Using MLSTM and Multioutput Convolutional LSTM
+                                                                                                       Algorithms for Detecting Anomalous Patterns in Streamed Data of Unmanned
+                                                                                                       Aerial Vehicles, IEEE Aero El Sys Mag. 37 (2022) 6–15. https://doi:10.1109/
+                                                                                                       MAES.2021.3053108.
+
+                                                                                            13
+L. Yang et al.                                                                                                                                     Advanced Engineering Informatics 60 (2024) 102440
+
+[34] Q. Sun, B. Jiang, H. Zhu, J.G. Ibrahim, Hard thresholding regression, Scand. J. Stat.             Stat. Mech. Its Appl. 609 (2023) 128317, https://doi.org/10.1016/j.
+       46 (2019) 314–328, https://doi.org/10.1111/sjos.12353.                                          physa.2022.128317.
+                                                                                                [36] S. Shanmugam, S. Dharmar, A CNN-LSTM hybrid network for automatic seizure
+[35] Y. Zhang, Y. He, L. Zhang, Recognition method of abnormal driving behavior using                  detection in EEG signals, Neural Comput. Appl. 35 (2023) 20605–20617, https://
+       the bidirectional gated recurrent unit and convolutional neural network, Phys.                  doi.org/10.1007/s00521-023-08832-2.
+
+                                                                                            14
+

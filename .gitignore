@@ -1,0 +1,12 @@
+# Claude Code
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# Generated Word documents (regeneratable from .md sources)
+*.docx

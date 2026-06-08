@@ -1,0 +1,286 @@
+ ---
+  文献搜索结果汇总
+
+  一、边缘计算 + 电力巡检 + 轻量化模型（与你方案第9.3节轻量化机制直接对应）
+
+  序号: 1
+  论文/专利: Edge-VIP: Edge Visual Incremental Perception Framework
+  来源: IEEE Trans. Power Delivery, 2023
+  核心内容: 基于YOLOv5s的边缘半监督学习框架，用于输电线路监测，在CPU-only边缘设备上实现增量学习
+  ────────────────────────────────────────
+  序号: 2
+  论文/专利: YOLOv5-MobileNetV3 / YOLOv5-GhostNet
+  来源: IEEE, 2024 (中国电建青海电力设计院)
+  核心内容: 轻量化YOLOv5变体，MobileNetV3版计算量降低85.4%，GhostNet版降低49.4%，用于绝缘子缺陷检测
+  ────────────────────────────────────────
+  序号: 3
+  论文/专利: YOLO-PowerLite (YOLOv8n-based)
+  来源: 中国专利, 2024 (北京科学技术研究院)
+  核心内容: 采用AK_Bottleneck替代C2f、解耦头优化、CA注意力机制，部署于无人机机载边缘平台检测电力线异常
+  ────────────────────────────────────────
+  序号: 4
+  论文/专利: B-Spline Telemetry Reconstruction + Lightweight Hybrid AI
+  来源: Sensors (MDPI), 2025
+  核心内容: LSTM Autoencoder + Isolation Forest混合模型，在Jetson Nano/Raspberry
+    Pi上实现93.6%准确率、<50ms推理延迟，用于实时无人机故障检测
+
+  二、多源数据融合 + 滑动时间窗口 + 时空特征提取（与你方案S2-S4直接对应）
+
+  序号: 5
+  论文/专利: CN119961875A — 基于动态数据的态势感知与评估方法
+  来源: 中国专利, 2025
+  核心内容: 融合IMU+LiDAR+气象多源数据，卡尔曼滤波+插值预处理，10秒滑动窗口（步长1秒），综合风险评估公式 R = wₐ·Rₐ +
+    wₒ·Rₒ + wₘ·Rₘ，自适应采样频率
+  ────────────────────────────────────────
+  序号: 6
+  论文/专利: CN120011898B — 无人机定位跟踪风险识别方法
+  来源: 中国专利, 2025
+  核心内容: 滑动时间窗口重组状态数据为张量格式，1D-CNN + Bi-LSTM 提取序列时空双维度特征，动态风险实时预测
+  ────────────────────────────────────────
+  序号: 7
+  论文/专利: STC-1D CBiAM-RF — 时空相关性多元回归
+  来源: Advanced Engineering Informatics, 2024
+  核心内容: 1D CNN + BiLSTM + 注意力机制 +
+    Savitzky-Golay残差滤波，用MIC最大信息系数做非线性参数关联选择，从无人机飞行数据中提取时空特征进行异常检测与恢复
+
+  三、轨迹异常检测 + 行为识别（与你方案S3-S4时空特征和行为状态识别对应）
+
+  序号: 8
+  论文/专利: STEAM — Spatial Trajectory Enhanced Attention Mechanism
+  来源: Applied Sciences, 2024
+  核心内容: 轻量化注意力CNN分类器，用于实时无人机轨迹异常检测，UWB定位+DNN插值+最大池化注意力策略
+  ────────────────────────────────────────
+  序号: 9
+  论文/专利: MeNU — Memorizing Normality for UAV Anomaly Detection
+  来源: Computers & Security, 2025
+  核心内容: 无监督Memory-augmented Autoencoder (MemAE)，仅需正常飞行数据训练，AUC
+    0.9856（硬件故障）和0.9988（网络攻击），适用于标注数据稀缺场景
+  ────────────────────────────────────────
+  序号: 10
+  论文/专利: GAN-LSTM for UAV Cluster Anomaly Prediction
+  来源: ACCIS, 2024 (电子科大/上交)
+  核心内容: GAN+LSTM混合模型，LSTM捕获长时依赖，GAN判别机制增强异常模式识别，>95%准确率
+
+  四、多因素加权风险评估模型（与你方案S5和第九节风险评分公式直接对应）
+
+  序号: 11
+  论文/专利: Multi-Feature Risk Estimation + EGIGA
+  来源: SPIE, 2024 (国网福建+福州大学)
+  核心内容:
+  多特征风险评估方法，考虑天气、地形、电磁干扰、设备状态、操作员能力等因素；精英引导改进遗传算法求解多目标优化模型
+  ────────────────────────────────────────
+  序号: 12
+  论文/专利: Probabilistic UAV Mission Planning
+  来源: IEEE SIBIRCON, 2024
+  核心内容: 基于风速、电池可靠性、气温、无人机-线路距离五个因素的概率分布函数进行巡检任务go/no-go决策，110kV线路实证
+  ────────────────────────────────────────
+  序号: 13
+  论文/专利: Bayesian Network Dynamic Risk Assessment
+  来源: 中国电力行业, 2024
+  核心内容: 人-机-环-管四维指标体系，贝叶斯网络实时因果推理，四级预警（蓝/黄/橙/红），R = P × S（ISO 31000框架）
+  ────────────────────────────────────────
+  序号: 14
+  论文/专利: AHP Multi-Criteria Prioritization for Thermographic RPAS
+  来源: Sensors (MDPI), 2025
+  核心内容: AHP层次分析法对输电线路热成像巡检进行多准则（技术/安全/社会/财务）优先级排序
+
+  五、边缘-云端协同 + 弱网通信韧性（与你方案S6和权利要求10对应）
+
+  序号: 15
+  论文/专利: 通算存资源协同的无人机链路异常监测
+  来源: 电信科学, 2025
+  核心内容: 云-边-端三层协同的通信-计算-缓存联合优化，针对智能电网无人机链路异常监测，提供效益优先和时延优先两种方案，在
+  弱链条件下表现优异
+  ────────────────────────────────────────
+  序号: 16
+  论文/专利: eCoEI — Elastic Collaborative Edge Intelligence for UAV Swarms
+  来源: IEEE Communications Magazine, 2024
+  核心内容: 基于OODA循环的弹性协同边缘智能架构，在空-空链路丢失或节点故障时仍能维持协同推理，验证了对网络波动的强韧性
+
+  关键观察与建议
+
+  对撰写专利最有帮助的几篇（建议精读）：
+
+  1. CN119961875A — 与你的方案相似度最高，多源数据融合+滑动窗口+分段加权风险公式，可作为最接近的现有技术进行对比分析，突
+  出你方案的不同之处（你的方案更侧重电力设施空间关系、轻量化边缘部署、以及风险等级到管控策略的闭环联动）
+  2. MDPI Sensors 2025 (B-Spline + Hybrid AI) — 提供了边缘端轻量化混合AI模型的实现参考和性能基准（93.6%准确率，<50ms）
+  3. STC-1D CBiAM-RF (2024) — 提供了时空特征提取的具体网络结构设计参考
+  4. 概率式任务规划 (IEEE SIBIRCON 2024) — 可作为背景技术中"只考虑单一参数判断风险"的不足对比文献
+
+边缘计算、多源融合、滑动窗口、轻量化模型和弱网韧性
+
+ 文献搜索信息汇总
+
+  一、边缘计算 + 电力巡检 + 轻量化模型
+
+  1. Edge-VIP: Edge Visual Incremental Perception Framework
+  - 标题: An Edge Visual Incremental Perception Framework Based on Deep Semi-supervised Learning for Monitoring Power
+  Transmission Lines
+  - 来源: IEEE Transactions on Power Delivery, 2023
+  - DOI: 10.1109/TPWRD.2023.10058881
+  - 链接: https://ieeexplore.ieee.org/document/10058881/
+  - 关键词: edge computing, power transmission line monitoring, semi-supervised learning, YOLOv5s, teacher-student
+  training
+
+  2. YOLOv5-MobileNetV3 / YOLOv5-GhostNet
+  - 标题: Lightweight YOLOv5 variants for UAV insulator defect detection
+  - 来源: IEEE, 2024, PowerChina Qinghai Electrical Power Design Institute
+  - 链接: https://www.linknovate.com/affiliation/powerchina-qinghai-electrical-power-design-institute-co-102497427/all/
+  - 关键词: YOLOv5, MobileNetV3, GhostNet, insulator defect detection, UAV, lightweight model
+
+  3. YOLO-PowerLite (YOLOv8n-based)
+  - 标题: 无人机搭载边缘计算平台的输电线路异常目标检测方法 (UAV edge computing platform for power line anomaly
+  detection)
+  - 来源: 中国专利, CN, 2024 (Beijing Academy of Science and Technology)
+  - 链接: https://www.jigao616.com/zhuanlijieshao_42383761.aspx
+  - 关键词: YOLOv8n, AK_Bottleneck, CA attention mechanism, edge computing, power line anomaly detection
+
+  4. B-Spline Telemetry Reconstruction + Lightweight Hybrid AI
+  - 标题: Edge-Based Real-Time Fault Detection in UAV Systems via B-Spline Telemetry Reconstruction and Lightweight
+  Hybrid AI
+  - 来源: Sensors (MDPI), Vol. 25, No. 16, 4944, August 2025
+  - DOI: 10.3390/s25164944
+  - 链接: https://www.mdpi.com/1424-8220/25/16/4944
+  - 关键词: UAV fault detection, edge computing, B-spline interpolation, LSTM autoencoder, Isolation Forest, Raspberry
+  Pi, Jetson Nano
+
+  ---
+  二、多源数据融合 + 滑动时间窗口 + 时空特征提取
+
+  5. CN119961875A — 基于动态数据的态势感知与评估方法
+  - 标题: 一种基于动态数据的态势感知与评估方法
+  - 来源: 中国专利, CN119961875A, 公开日: 2025-05-09
+  - 链接: https://patents.google.com/patent/CN119961875A/zh
+  - 关键词: 多源数据融合, 卡尔曼滤波, 滑动窗口(10秒/步长1秒), 时空映射模型, 综合风险评估 R = wₐ·Rₐ + wₒ·Rₒ + wₘ·Rₘ,
+  自适应采样
+
+  6. CN120011898B — 无人机定位跟踪风险识别方法
+  - 标题: 无人机定位跟踪风险识别方法、存储介质及应用
+  - 来源: 中国专利, CN120011898B, 公开日: 2025-07-01
+  - 链接: https://m.tianyancha.com/zhuanli/8690fd199daabcaab9b873a8090dc9a8
+  - 关键词: 滑动时间窗口, 1D-CNN, Bi-LSTM, 序列空间与时间双维度特征提取, 动态风险预测
+
+  7. STC-1D CBiAM-RF — 时空相关性多元回归
+  - 标题: Spatio-temporal correlation-based multiple regression for anomaly detection and recovery of unmanned aerial
+  vehicle flight data
+  - 来源: Advanced Engineering Informatics, Vol. 60, 2024, Article 102440
+  - DOI: 10.1016/j.aei.2024.102440
+  - 链接: https://www.sciencedirect.com/science/article/pii/S1474034624000880
+  - 作者: Yang L., Li S., Zhu C. et al. (Guizhou University)
+  - 关键词: spatiotemporal feature extraction, 1D CNN, BiLSTM, attention mechanism, Savitzky-Golay residual filtering,
+  MIC maximal information coefficient, UAV flight data anomaly detection
+
+  ---
+  三、轨迹异常检测 + 行为识别
+
+  8. STEAM — Spatial Trajectory Enhanced Attention Mechanism
+  - 标题: STEAM: Spatial Trajectory Enhanced Attention Mechanism for Abnormal UAV Trajectory Detection
+  - 来源: Applied Sciences, Vol. 14, No. 1, 248, Dec 2023 / Jan 2024
+  - DOI: 10.3390/app14010248
+  - 链接: https://www.proquest.com/docview/2912614454
+  - 作者: Yoon N., Lee D., Kim K. et al. (Korea University)
+  - 关键词: lightweight attention CNN, UWB positioning, DNN partial convolution interpolation, real-time UAV trajectory
+  classification
+
+  9. MeNU — Memorizing Normality for UAV Anomaly Detection
+  - 标题: MeNU: Memorizing normality for UAV anomaly detection with a few sensor values
+  - 来源: Computers & Security, March 2025
+  - DOI: 10.1016/j.cose.2024.104248
+  - 链接: https://www.sciencedirect.com/science/article/abs/pii/S0167404824005546
+  - 关键词: Memory-augmented Autoencoder (MemAE), unsupervised anomaly detection, AUC 0.9856 (hardware failures), AUC
+  0.9988 (cyberattacks), limited labeled data
+
+  10. GAN-LSTM for UAV Cluster Anomaly Prediction
+  - 标题: GAN-LSTM hybrid model for UAV cluster anomaly prediction
+  - 来源: 2024 Academic Conference of China Instrument and Control Society (ACCIS), July 2024
+  - 作者: UESTC / Shanghai Jiao Tong University
+  - 关键词: GAN + LSTM, UAV cluster, anomaly prediction, >95% accuracy, OC-SVM baseline comparison
+
+  ---
+  四、多因素加权风险评估模型
+
+  11. Multi-Feature Risk Estimation + EGIGA
+  - 标题: Multi-feature risk estimation and multi-objective optimization for UAV post-disaster patrol
+  - 来源: SPIE Conference Proceedings, Vol. 13163, 2024
+  - 作者: Chen Jie, Tang Yichen, Shen Bin (State Grid Fujian, Zhangzhou); Lin Sicheng, Jiang Hao (Fuzhou University)
+  - 关键词: multi-feature risk estimation, weather/terrain/EMI/equipment/operator factors, Elite Guidance Improved
+  Genetic Algorithm (EGIGA)
+
+  12. Probabilistic UAV Mission Planning
+  - 标题: Probabilistic Approach of UAV Missions Planning in Inspection of Overhead Transmission Lines
+  - 来源: IEEE SIBIRCON, Novosibirsk, Sept 30 – Oct 2, 2024
+  - 链接: https://sciencedata.urfu.ru/portal/en/publications/probabilistic-approach-of-uav-missions-planning-in-inspecti
+  on-of-overhead-transmission-lines(aeb987fa-dd54-44c0-98a1-1c47e49fadda).html
+  - 关键词: probabilistic distribution functions, wind speed, battery reliability, temperature, line distance, 110 kV
+  case study, go/no-go decision
+
+  13. Bayesian Network Dynamic Risk Assessment (人-机-环-管)
+  - 来源: 中国电力行业标准体系, 2024
+  - 关键词: 人-机-环-管四维指标, Bayesian Networks, real-time dynamic risk, ISO 31000, four-tier warning
+  (Blue/Yellow/Orange/Red), R = P × S
+
+  14. AHP Multi-Criteria Prioritization for Thermographic RPAS
+  - 标题: Multicriteria Methodology for Prioritizing Predictive Maintenance Using RPASs (Drones) with Thermal Cameras on
+   Transmission Lines
+  - 来源: Sensors (MDPI), Vol. 25, No. 16, 5064, August 2025
+  - DOI: 10.3390/s25165064
+  - 链接: https://pmc.ncbi.nlm.nih.gov/articles/PMC12390244/
+  - 关键词: AHP (Analytic Hierarchy Process), multi-criteria decision making, thermographic inspection, transmission
+  line, prioritization (Technical/Safety/Systemic/Financial)
+
+  ---
+  五、边缘-云端协同 + 弱网通信韧性
+
+  15. 通算存资源协同的无人机链路异常监测
+  - 标题: "通算存" 资源协同的无人机链路异常监测 (Communication-Computation-Caching Resource Collaboration for UAV Link
+  Anomaly Monitoring)
+  - 来源: 电信科学 (Telecommunications Science), 2025
+  - DOI: 10.11959/j.issn.1000-0801.2025010
+  - 关键词: cloud-edge-end collaboration, task offloading and migration, smart grid, UAV link anomaly monitoring,
+  benefit-optimal vs delay-optimal schemes
+
+  16. eCoEI — Elastic Collaborative Edge Intelligence for UAV Swarms
+  - 标题: Elastic Collaborative Edge Intelligence for UAV Swarms
+  - 来源: IEEE Communications Magazine, 2024
+  - DOI: 10.1109/MCOM.002.2300129
+  - 关键词: OODA loop architecture, edge intelligence, UAV swarm, network fluctuation resilience, link failure
+  tolerance, elastic DNN inference
+
+  ---
+  搜索信息字段速查表
+
+  ┌──────┬──────┬──────────────┬───────────────────────────────────┬──────────────────────────┐
+  │ 序号 │ 年份 │   文献类型   │            DOI/专利号             │         获取渠道         │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 1    │ 2023 │ IEEE期刊     │ 10.1109/TPWRD.2023.10058881       │ IEEE Xplore              │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 2    │ 2024 │ IEEE系列     │ —                                 │ Linknovate / IEEE Xplore │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 3    │ 2024 │ 中国专利     │ CN                                │ jigao616.com             │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 4    │ 2025 │ MDPI期刊     │ 10.3390/s25164944                 │ mdpi.com (OA)            │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 5    │ 2025 │ 中国专利     │ CN119961875A                      │ Google Patents           │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 6    │ 2025 │ 中国专利     │ CN120011898B                      │ tianyancha.com           │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 7    │ 2024 │ Elsevier期刊 │ 10.1016/j.aei.2024.102440         │ ScienceDirect            │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 8    │ 2024 │ MDPI期刊     │ 10.3390/app14010248               │ mdpi.com (OA)            │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 9    │ 2025 │ Elsevier期刊 │ 10.1016/j.cose.2024.104248        │ ScienceDirect            │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 10   │ 2024 │ 会议论文     │ —                                 │ ACCIS 2024               │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 11   │ 2024 │ SPIE会议     │ Vol. 13163                        │ SPIE Digital Library     │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 12   │ 2024 │ IEEE会议     │ —                                 │ IEEE Xplore / urfu.ru    │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 13   │ 2024 │ 行业标准     │ —                                 │ renrendoc.com            │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 14   │ 2025 │ MDPI期刊     │ 10.3390/s25165064                 │ PMC / mdpi.com (OA)      │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 15   │ 2025 │ 中文期刊     │ 10.11959/j.issn.1000-0801.2025010 │ 电信科学                 │
+  ├──────┼──────┼──────────────┼───────────────────────────────────┼──────────────────────────┤
+  │ 16   │ 2024 │ IEEE期刊     │ 10.1109/MCOM.002.2300129          │ IEEE Xplore              │
+  └──────┴──────┴──────────────┴───────────────────────────────────┴──────────────────────────┘

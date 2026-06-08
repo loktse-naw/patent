@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph Normal["正常模式"]
+        N1["边缘+云端协同"]
+        N2["实时评估+管控"]
+        N3["事件驱动实时上报"]
+        N4["周期上报风险曲线"]
+        N1 --> N2 --> N3 --> N4 --> N1
+    end
+
+    subgraph Degraded["降级模式"]
+        D1["RTT>500ms或丢包>30%"]
+        D2["本地独立评估"]
+        D3["降低上报频率"]
+        D4["仅上报四级以上事件"]
+        D5["优先保障计算资源"]
+        D1 --> D2 --> D3 --> D4 --> D5 --> D2
+    end
+
+    subgraph Offline["离线模式"]
+        F1["通信完全中断"]
+        F2["基于本地缓存数据"]
+        F3["完整评估+管控"]
+        F4["循环缓冲存储"]
+        F5["通信恢复后增量同步"]
+        F1 --> F2 --> F3 --> F4 --> F5 --> F2
+    end
+
+    Normal -->|通信质量下降| Degraded
+    Degraded -->|通信质量恢复| Normal
+    Degraded -->|通信中断超时| Offline
+    Offline -->|通信恢复| Normal
+    Offline -->|通信部分恢复| Degraded

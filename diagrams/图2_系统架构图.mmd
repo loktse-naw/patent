@@ -1,0 +1,34 @@
+flowchart TB
+    subgraph UAV["无人机"]
+        U1["飞行状态传感器<br/>IMU/GPS/RTK/电量"]
+        U2["环境感知传感器<br/>气象/LiDAR/视觉"]
+        U3["机载通信模块<br/>数传/图传/4G/5G"]
+    end
+
+    subgraph EdgeNode["边缘计算节点（机载单元 / 地面网关 / 边缘服务器）"]
+        direction TB
+        M1["1 数据采集模块"] --> M2["2 边缘预处理模块"]
+        M2 --> M3["3 时空特征提取模块<br/>1D CNN-BiLSTM-Attention"]
+        M3 --> M4["4 行为状态识别模块<br/>+MemAE无监督检测"]
+        M4 --> M5["5 轻量化风险评估模块<br/>规则引擎+LSTM-AE+孤立森林"]
+        M5 --> M6["6 边缘管控策略生成模块<br/>OODA循环决策框架"]
+        M6 --> M7["7 结果记录与上报模块"]
+    end
+
+    subgraph GCS["地面控制站"]
+        G1["风险等级显示"]
+        G2["预警信息接收"]
+        G3["人机交互界面"]
+    end
+
+    subgraph Cloud["云端平台"]
+        C1["全局态势汇总"]
+        C2["历史数据分析"]
+        C3["模型参数更新"]
+    end
+
+    UAV -->|飞行数据+环境数据| M1
+    M6 -->|控制指令| UAV
+    M6 -->|风险等级/告警| GCS
+    M7 -->|事件驱动上报| Cloud
+    Cloud -->|模型参数更新| EdgeNode
